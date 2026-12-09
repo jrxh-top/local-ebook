@@ -1,0 +1,72 @@
+# Shiye · Local E-book Reader
+
+Import TXT / PDF e-books from your phone into the browser and keep reading where you left off. A fully client-side app: book files and reading progress live in your browser's IndexedDB and are never uploaded. Supports PWA offline reading and adding to the home screen.
+
+[中文说明](./README.md)
+
+## Features
+
+- **Shelf**: import, search, filter by TXT / PDF, sort, continue-reading card, long-press to manage, undo after deletion
+- **TXT reading**: auto-detects UTF-8 / GB18030, splits chapters automatically, table of contents, paged and scrolling modes, tap the sides to turn pages
+- **PDF reading**: renders pages as-is, continuous scrolling with lazy loading, 80%–150% zoom, page jump, PDF embedded outline as TOC
+- **Reading settings**: theme (paper / night, etc.), font, font size, line height, reading mode — saved automatically
+- **Progress and bookmarks**: progress by chapter and character offset, multiple bookmarks per book, survives refresh and offline use
+- **PWA**: Service Worker precaches the app and pdf.js assets, so imported books open offline
+
+## Tech stack
+
+React 19 · TypeScript · Vite 7 · React Router (HashRouter) · Zustand · idb (IndexedDB) · pdfjs-dist · vite-plugin-pwa
+
+## Run locally
+
+Requires Node.js 18+.
+
+```bash
+npm install
+npm run dev       # dev server, http://localhost:5173 by default
+```
+
+`predev` copies pdf.js `cmaps` and `standard_fonts` into `public/`; `npm run dev` triggers it automatically.
+
+## Build and deploy
+
+```bash
+npm run build     # type check + production build, output in dist/
+npm run preview   # preview the production build locally
+```
+
+Deploy the whole `dist/` folder to any static host (Vercel, Netlify, Cloudflare Pages, object storage, Nginx, etc.).
+
+Notes:
+
+- The PWA Service Worker requires **HTTPS** (except `localhost`). On plain HTTP the offline capability is unavailable; everything else still works.
+- HashRouter is used (`/#/read/:id`), so **no** server-side history fallback is needed.
+- `base` is the relative path `./`, so the app can be deployed in a subdirectory.
+
+## Data and privacy
+
+- Book files, covers, reading progress, and bookmarks are stored in IndexedDB (database `shiye`) and never sent to a server.
+- Clearing site data deletes the whole library with no recovery; data is not synced across browsers or devices.
+- Maximum import size: 200MB per file.
+
+## Project structure
+
+```
+src/
+├─ pages/            ShelfPage, ReaderPage
+├─ components/       BookCard, BookCover, SearchOverlay, ImportSheet, Sheet, Toast
+│  └─ reader/        TxtView (column paging), PdfView (lazy PDF rendering)
+├─ lib/              db (IndexedDB), txt (decoding / chapter splitting), pdf (pdf.js wrapper),
+│                    importBook (import pipeline), covers (generated covers)
+├─ store/            library (shelf), settings (persisted reading settings)
+└─ styles/app.css    design system and all styles
+scripts/             gen-icons.mjs (PWA icons), copy-pdf-assets.mjs (pdf.js assets)
+prototype/           early high-fidelity HTML prototype, design reference only, not built
+```
+
+## Known limitations
+
+- Chapter splitting only recognizes Chinese web-novel headings (`第X章/节/回/卷/部/篇`, 楔子, 序章, 引子, 尾声, 后记, 番外) that occupy their own line. Formats like `Chapter 1` or `一、` are not recognized and the whole file becomes a single chapter.
+- TXT progress is restored by character ratio; changing font size or window size may shift the position slightly.
+- PDF pages are rendered as images: no text selection, highlights, or full-text search.
+- No backup export and no cross-device sync.
