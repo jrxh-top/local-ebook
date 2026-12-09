@@ -1,0 +1,9 @@
+node_modules
+dist
+.DS_Store
+.testdata
+*.tsbuildinfo
+
+# pdf.js 资源在 predev / prebuild 时由 scripts/copy-pdf-assets.mjs 生成
+public/cmaps
+public/standard_fonts

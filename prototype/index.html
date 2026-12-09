@@ -1,0 +1,3636 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f3ec" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231e463b'/%3E%3Cpath d='M9 8h6v16H9a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Zm14 0h-6v16h6a1 1 0 0 0 1-1V9a1 1 0 0 0-1-1Z' fill='%23f1e8d6'/%3E%3C/svg%3E"
+    />
+    <title>拾页 · 界面原型</title>
+    <style>
+      /* ---------------------------------------------------------
+         设计变量
+         色彩在 OKLCH 空间定义，中性色带一点暖调，避免死灰
+      --------------------------------------------------------- */
+      :root {
+        --bg: oklch(97.6% 0.008 75);
+        --bg-sunk: oklch(95.2% 0.011 75);
+        --surface: oklch(99.4% 0.004 75);
+        --surface-2: oklch(96.3% 0.009 75);
+        --ink: oklch(23% 0.014 60);
+        --ink-2: oklch(44% 0.013 60);
+        --ink-3: oklch(52% 0.012 60);
+        --line: oklch(23% 0.014 60 / 0.09);
+        --line-strong: oklch(23% 0.014 60 / 0.16);
+        --accent: oklch(57% 0.17 33);
+        --accent-ink: oklch(48% 0.15 33);
+        --accent-soft: oklch(94% 0.03 45);
+        --danger: oklch(52% 0.19 27);
+
+        --serif: "Songti SC", "Source Han Serif SC", "Noto Serif SC", "STSong", Georgia, serif;
+        --sans: "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC", -apple-system,
+          BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+        --ease: cubic-bezier(0.22, 0.9, 0.24, 1);
+        --r-sm: 8px;
+        --r-md: 14px;
+        --r-lg: 22px;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      [hidden] {
+        display: none !important;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100dvh;
+        background: oklch(89.5% 0.012 72);
+        color: var(--ink);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        overflow: hidden;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      input {
+        font: inherit;
+        color: inherit;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+
+      /* ---------------------------------------------------------
+         桌面展台 / 手机框
+      --------------------------------------------------------- */
+      .stage {
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 34px 20px;
+      }
+
+      .device {
+        position: relative;
+        width: 390px;
+        height: 844px;
+        background: var(--bg);
+        border-radius: 44px;
+        border: 1px solid oklch(23% 0.014 60 / 0.14);
+        box-shadow:
+          0 2px 4px oklch(23% 0.014 60 / 0.08),
+          0 40px 80px -32px oklch(23% 0.014 60 / 0.42);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        isolation: isolate;
+      }
+
+      .statusbar {
+        height: 46px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 26px 0 32px;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        color: var(--ink);
+        background: var(--bg);
+        transition: color 0.25s var(--ease), background 0.25s var(--ease);
+      }
+
+      .device.ui-dark .statusbar {
+        color: oklch(92% 0.01 75);
+        background: oklch(15% 0.01 60);
+      }
+
+      .statusbar .sb-right {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .app {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        background: var(--bg);
+        overflow: hidden;
+      }
+
+      .screen {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.22s var(--ease);
+      }
+
+      .screen.is-active {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      /* ---------------------------------------------------------
+         书架
+      --------------------------------------------------------- */
+      .shelf-head {
+        flex: none;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 22px 14px;
+        background: var(--bg);
+        position: relative;
+        z-index: 4;
+      }
+
+      .wordmark {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: 27px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        line-height: 1.1;
+        color: var(--ink);
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .wordmark em {
+        font-family: var(--sans);
+        font-style: normal;
+        font-size: 8px;
+        font-weight: 600;
+        letter-spacing: 0.24em;
+        color: var(--accent-ink);
+        transform: translateY(-2px);
+      }
+
+      .tagline {
+        margin: 7px 0 0;
+        font-size: 11.5px;
+        letter-spacing: 0.02em;
+        color: var(--ink-3);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .tagline::before {
+        content: "";
+        width: 14px;
+        height: 1px;
+        background: var(--accent);
+      }
+
+      .head-actions {
+        display: flex;
+        gap: 6px;
+        padding-top: 2px;
+      }
+
+      .icon-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        color: var(--ink-2);
+        transition: background 0.18s var(--ease), color 0.18s var(--ease), transform 0.18s var(--ease);
+      }
+
+      .icon-btn:active {
+        transform: scale(0.94);
+        background: var(--surface-2);
+      }
+
+      .icon-btn.is-solid {
+        background: var(--ink);
+        color: var(--bg);
+      }
+
+      .icon-btn.is-solid:active {
+        background: oklch(31% 0.015 60);
+      }
+
+      .shelf-main {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 0 22px 36px;
+        scrollbar-width: none;
+      }
+
+      .shelf-main::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* 继续阅读 */
+      .resume {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        text-align: left;
+        padding: 14px;
+        border-radius: 18px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        transition: transform 0.2s var(--ease), border-color 0.2s var(--ease);
+      }
+
+      .resume:active {
+        transform: scale(0.985);
+      }
+
+      .resume .cover {
+        width: 54px;
+        flex: none;
+        border-radius: 5px;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 7px 5px;
+      }
+
+      .resume .cover .cover-kicker,
+      .resume .cover .cover-author {
+        display: none;
+      }
+
+      .resume .cover .cover-title {
+        writing-mode: horizontal-tb !important;
+        margin: 0 !important;
+        max-height: none !important;
+        font-size: 9.5px !important;
+        line-height: 1.4 !important;
+        letter-spacing: 0.02em !important;
+        overflow: hidden;
+      }
+
+      .resume .cover::before {
+        display: none;
+      }
+
+      .resume .cover .cover-glyph {
+        font-size: 34px;
+        top: 0;
+        right: 0;
+      }
+
+      .resume-body {
+        flex: 1;
+        min-width: 0;
+        display: block;
+      }
+
+      .resume-title,
+      .resume-sub {
+        display: block;
+      }
+
+      .overline {
+        font-size: 8.5px;
+        font-weight: 600;
+        letter-spacing: 0.22em;
+        color: var(--accent-ink);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .resume-title {
+        margin: 5px 0 2px;
+        font-family: var(--serif);
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .resume-sub {
+        font-size: 11.5px;
+        color: var(--ink-3);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .resume-progress {
+        margin-top: 9px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .bar {
+        flex: 1;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--line-strong);
+        overflow: hidden;
+      }
+
+      .bar > i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--accent);
+      }
+
+      .resume-progress span {
+        font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-2);
+      }
+
+      .resume .chev {
+        color: var(--ink-3);
+        flex: none;
+        transition: transform 0.2s var(--ease);
+      }
+
+      .resume:active .chev {
+        transform: translateX(2px);
+      }
+
+      /* 分区标题 */
+      .section-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin: 26px 0 14px;
+      }
+
+      .section-head h2 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+      }
+
+      .section-head h2 span {
+        font-size: 10.5px;
+        font-weight: 400;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .text-btn {
+        font-size: 11.5px;
+        color: var(--ink-3);
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        padding: 6px 0 6px 8px;
+      }
+
+      .text-btn:active {
+        color: var(--ink);
+      }
+
+      /* 筛选 */
+      .chips {
+        display: flex;
+        gap: 7px;
+        margin: 0 0 16px;
+      }
+
+      .chip {
+        height: 30px;
+        padding: 0 13px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        font-size: 11.5px;
+        letter-spacing: 0.03em;
+        color: var(--ink-2);
+        transition: all 0.18s var(--ease);
+      }
+
+      .chip.is-on {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--bg);
+      }
+
+      /* 书籍网格 */
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px 14px;
+      }
+
+      .book {
+        display: block;
+        width: 100%;
+        text-align: left;
+        animation: rise 0.46s var(--ease) both;
+        animation-delay: calc(var(--i, 0) * 38ms);
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(9px);
+        }
+      }
+
+      .book:active .cover {
+        transform: translateY(-1px) scale(0.97);
+      }
+
+      .book-cover {
+        position: relative;
+        display: block;
+        margin-bottom: 8px;
+      }
+
+      .book-title {
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1.4;
+        letter-spacing: 0.01em;
+        color: var(--ink);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .book-meta {
+        margin-top: 3px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10.5px;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .book-meta i {
+        display: inline-block;
+        width: 2px;
+        height: 2px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.7;
+      }
+
+      .book-track {
+        display: block;
+        margin-top: 6px;
+        height: 2px;
+        background: var(--line-strong);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .book-track > i {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+        border-radius: inherit;
+      }
+
+      /* 封面：完全用排版生成，不依赖图片 */
+      .cover {
+        position: relative;
+        aspect-ratio: 2 / 3;
+        width: 100%;
+        border-radius: 5px;
+        overflow: hidden;
+        background: var(--c-bg);
+        color: var(--c-ink);
+        padding: 11px 10px;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.24s var(--ease);
+        box-shadow:
+          0 1px 1px oklch(20% 0 0 / 0.06),
+          0 10px 22px -14px oklch(20% 0 0 / 0.4);
+      }
+
+      .cover::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px oklch(0% 0 0 / 0.1);
+        pointer-events: none;
+      }
+
+      .cover-kicker {
+        font-size: 7px;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        opacity: 0.72;
+        position: relative;
+        z-index: 2;
+        flex: none;
+      }
+
+      .cover-title {
+        font-family: var(--serif);
+        font-weight: 600;
+        position: relative;
+        z-index: 2;
+        flex: none;
+      }
+
+      .cover-author {
+        font-size: 7.5px;
+        letter-spacing: 0.12em;
+        opacity: 0.7;
+        position: relative;
+        z-index: 2;
+        flex: none;
+      }
+
+      .cover.is-long .cover-title {
+        font-size: 12px !important;
+        letter-spacing: 0.04em !important;
+        line-height: 1.55 !important;
+      }
+
+      .cover.is-long.v0 .cover-title {
+        font-size: 12px !important;
+        max-height: 82%;
+      }
+
+      /* 变体 0：竖排标题 */
+      .cover.v0 {
+        padding-right: 12px;
+      }
+      .cover.v0 .cover-title {
+        writing-mode: vertical-rl;
+        font-size: 17px;
+        letter-spacing: 0.14em;
+        margin: 10px 2px 0 auto;
+        max-height: 76%;
+        overflow: hidden;
+      }
+      .cover.v0 .cover-author {
+        margin-top: auto;
+        writing-mode: horizontal-tb;
+        position: absolute;
+        left: 10px;
+        bottom: 9px;
+        margin-bottom: 0;
+        max-width: 70%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        opacity: 0.6;
+      }
+      .cover.v0::before {
+        content: "";
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        top: 24px;
+        height: 1px;
+        background: currentColor;
+        opacity: 0.25;
+      }
+
+      /* 变体 1：居中 */
+      .cover.v1 {
+        align-items: center;
+        text-align: center;
+        justify-content: center;
+      }
+      .cover.v1 .cover-kicker {
+        position: absolute;
+        top: 10px;
+        left: 0;
+        right: 0;
+        text-align: center;
+      }
+      .cover.v1 .cover-title {
+        font-size: 16px;
+        letter-spacing: 0.18em;
+        line-height: 1.7;
+      }
+      .cover.v1 .cover-author {
+        position: absolute;
+        bottom: 10px;
+        left: 0;
+        right: 0;
+        text-align: center;
+      }
+      .cover.v1::before {
+        content: "";
+        width: 18px;
+        height: 1px;
+        background: var(--c-accent, currentColor);
+        opacity: 0.9;
+        margin: 0 0 12px;
+      }
+
+      /* 变体 2：大字水印 */
+      .cover.v2 {
+        justify-content: flex-end;
+      }
+      .cover.v2 .cover-glyph {
+        position: absolute;
+        top: -8px;
+        right: -4px;
+        font-family: var(--serif);
+        font-size: 74px;
+        line-height: 1;
+        color: var(--c-accent);
+        opacity: 0.22;
+        z-index: 1;
+      }
+      .cover.v2 .cover-title {
+        font-size: 15px;
+        letter-spacing: 0.06em;
+        line-height: 1.5;
+        margin-bottom: 3px;
+      }
+      .cover.v2 .cover-kicker {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+      }
+
+      /* 变体 3：极简框线 */
+      .cover.v3 {
+        justify-content: space-between;
+      }
+      .cover.v3 .cover-title {
+        font-size: 14px;
+        line-height: 1.6;
+        letter-spacing: 0.04em;
+        margin-top: auto;
+      }
+      .cover.v3 .cover-author {
+        margin-top: 4px;
+      }
+      .cover.v3::before {
+        content: "";
+        position: absolute;
+        inset: 6px;
+        border: 1px solid currentColor;
+        opacity: 0.18;
+        border-radius: 2px;
+        pointer-events: none;
+      }
+      .cover.v3 .cover-tick {
+        width: 14px;
+        height: 14px;
+        background: var(--c-accent);
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        opacity: 0.95;
+      }
+
+      /* 空状态 */
+      .empty {
+        padding: 54px 20px 30px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .empty-ico {
+        width: 66px;
+        height: 66px;
+        border-radius: 50%;
+        background: var(--surface-2);
+        display: grid;
+        place-items: center;
+        color: var(--ink-2);
+        margin-bottom: 18px;
+      }
+
+      .empty h3 {
+        margin: 0 0 7px;
+        font-family: var(--serif);
+        font-size: 19px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+      }
+
+      .empty p {
+        margin: 0 0 20px;
+        font-size: 12px;
+        line-height: 1.7;
+        color: var(--ink-3);
+        max-width: 220px;
+      }
+
+      .btn-primary {
+        height: 42px;
+        padding: 0 20px;
+        border-radius: 999px;
+        background: var(--ink);
+        color: var(--bg);
+        font-size: 13px;
+        letter-spacing: 0.04em;
+      }
+
+      .btn-primary:active {
+        transform: scale(0.97);
+      }
+
+      .shelf-note {
+        margin: 26px 0 0;
+        text-align: center;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        color: var(--ink-3);
+        opacity: 0.75;
+      }
+
+      /* ---------------------------------------------------------
+         搜索
+      --------------------------------------------------------- */
+      .search-layer {
+        position: absolute;
+        inset: 0;
+        z-index: 12;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.2s var(--ease);
+      }
+
+      .search-layer.is-open {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .search-bar {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 18px 14px;
+      }
+
+      .search-field {
+        flex: 1;
+        height: 42px;
+        border-radius: 12px;
+        background: var(--surface-2);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 12px;
+        color: var(--ink-3);
+      }
+
+      .search-field input {
+        flex: 1;
+        min-width: 0;
+        height: 100%;
+        border: 0;
+        background: none;
+        outline: none;
+        font-size: 16px;
+        color: var(--ink);
+      }
+
+      .search-field input::placeholder {
+        color: var(--ink-3);
+        opacity: 1;
+      }
+
+      .search-cancel {
+        font-size: 13px;
+        color: var(--accent-ink);
+        padding: 8px 2px;
+      }
+
+      .search-results {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0 22px 30px;
+      }
+
+      .result {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .result .cover {
+        width: 38px;
+        flex: none;
+        border-radius: 3px;
+        padding: 5px;
+      }
+
+      .mini-cover {
+        width: 38px;
+        flex: none;
+        aspect-ratio: 2 / 3;
+        border-radius: 3px;
+        background: var(--c-bg);
+        color: var(--c-ink);
+        display: grid;
+        place-items: center;
+        font-family: var(--serif);
+        font-size: 16px;
+        font-weight: 600;
+        box-shadow:
+          0 1px 1px oklch(20% 0 0 / 0.06),
+          0 6px 14px -10px oklch(20% 0 0 / 0.4);
+      }
+      .result .cover-kicker,
+      .result .cover-author,
+      .result .cover-glyph,
+      .result .cover-tick {
+        display: none;
+      }
+      .result .cover-title {
+        font-size: 7px;
+        letter-spacing: 0;
+        line-height: 1.3;
+      }
+      .result .cover.v0 .cover-title {
+        writing-mode: horizontal-tb;
+        margin: 0;
+      }
+
+      .result-body {
+        flex: 1;
+        min-width: 0;
+        display: block;
+      }
+
+      .result-title,
+      .result-meta {
+        display: block;
+      }
+
+      .result-title {
+        font-size: 13.5px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .result-meta {
+        margin-top: 3px;
+        font-size: 10.5px;
+        color: var(--ink-3);
+      }
+
+      .search-empty {
+        padding: 40px 8px;
+        font-size: 12.5px;
+        color: var(--ink-3);
+        text-align: center;
+        line-height: 1.8;
+      }
+
+      /* ---------------------------------------------------------
+         阅读器
+      --------------------------------------------------------- */
+      .reader {
+        --r-bg: oklch(97.6% 0.008 75);
+        --r-surface: oklch(99.4% 0.004 75);
+        --r-ink: oklch(23% 0.014 60);
+        --r-ink-2: oklch(44% 0.013 60);
+        --r-line: oklch(23% 0.014 60 / 0.1);
+        --r-accent: oklch(57% 0.17 33);
+        --r-fill: oklch(23% 0.014 60 / 0.06);
+        --reader-size: 18px;
+        --reader-lh: 1.95;
+        --reader-font: var(--serif);
+        background: var(--r-bg);
+        color: var(--r-ink);
+      }
+
+      .reader[data-theme="sepia"] {
+        --r-bg: oklch(93.8% 0.026 82);
+        --r-surface: oklch(95.6% 0.022 82);
+        --r-ink: oklch(28% 0.028 62);
+        --r-ink-2: oklch(45% 0.026 62);
+        --r-line: oklch(28% 0.028 62 / 0.12);
+        --r-accent: oklch(50% 0.14 40);
+        --r-fill: oklch(28% 0.028 62 / 0.07);
+      }
+
+      .reader[data-theme="night"] {
+        --r-bg: oklch(16.5% 0.01 60);
+        --r-surface: oklch(20.5% 0.012 60);
+        --r-ink: oklch(88% 0.012 75);
+        --r-ink-2: oklch(68% 0.012 75);
+        --r-line: oklch(88% 0.012 75 / 0.12);
+        --r-accent: oklch(70% 0.13 40);
+        --r-fill: oklch(88% 0.012 75 / 0.09);
+      }
+
+      .page-stage {
+        position: absolute;
+        inset: 0;
+        padding: 58px 26px 104px;
+        overflow: hidden;
+        touch-action: pan-y;
+      }
+
+      .page-flow {
+        height: 100%;
+        column-fill: auto;
+        column-gap: 48px;
+        font-family: var(--reader-font);
+        font-size: var(--reader-size);
+        line-height: var(--reader-lh);
+        letter-spacing: 0.012em;
+        text-align: justify;
+        color: var(--r-ink);
+        transition: transform 0.26s var(--ease);
+        will-change: transform;
+      }
+
+      .page-flow.no-anim {
+        transition: none;
+      }
+
+      .page-flow p {
+        margin: 0 0 0.86em;
+        text-indent: 2em;
+        text-wrap: pretty;
+      }
+
+      .page-chapter {
+        break-inside: avoid;
+        margin: 0 0 1.5em;
+      }
+
+      .page-kicker {
+        display: block;
+        font-family: var(--sans);
+        font-size: 8.5px;
+        font-weight: 600;
+        letter-spacing: 0.24em;
+        color: var(--r-accent);
+        margin-bottom: 9px;
+      }
+
+      .page-chapter h2 {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: calc(var(--reader-size) * 1.34);
+        line-height: 1.5;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: var(--r-ink);
+      }
+
+      .page-stage.is-scroll {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+      }
+
+      .page-stage.is-scroll::-webkit-scrollbar {
+        display: none;
+      }
+
+      .page-stage.is-scroll .page-flow {
+        height: auto;
+        width: auto !important;
+        column-width: auto !important;
+        column-gap: 0;
+        transform: none !important;
+        transition: none;
+        padding-bottom: 40px;
+      }
+
+      /* 常驻页码 */
+      .folio {
+        position: absolute;
+        right: 24px;
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.06em;
+        color: var(--r-ink-2);
+        opacity: 1;
+        transition: opacity 0.2s var(--ease);
+        pointer-events: none;
+      }
+
+      .reader.chrome-on .folio {
+        opacity: 0;
+      }
+
+      /* 顶部栏 */
+      .reader-top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+        background: var(--r-bg);
+        border-bottom: 1px solid var(--r-line);
+        transform: translateY(0);
+        transition: transform 0.24s var(--ease), opacity 0.2s var(--ease);
+      }
+
+      .reader:not(.chrome-on) .reader-top {
+        transform: translateY(-105%);
+        opacity: 0;
+      }
+
+      .rbtn {
+        width: 40px;
+        height: 40px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border-radius: 999px;
+        color: var(--r-ink);
+      }
+
+      .rbtn:active {
+        background: var(--r-fill);
+      }
+
+      .reader-top-title {
+        flex: 1;
+        min-width: 0;
+        text-align: center;
+        line-height: 1.25;
+      }
+
+      .reader-top-title b {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .reader-top-title span {
+        display: block;
+        margin-top: 2px;
+        font-size: 10px;
+        color: var(--r-ink-2);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .rbtn.is-marked {
+        color: var(--r-accent);
+      }
+
+      /* 底部 dock */
+      .reader-bottom {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        z-index: 6;
+        border-radius: 20px;
+        background: var(--r-surface);
+        border: 1px solid var(--r-line);
+        box-shadow: 0 18px 40px -22px oklch(20% 0.02 60 / 0.5);
+        padding: 12px 16px 8px;
+        transform: translateY(0);
+        opacity: 1;
+        transition: transform 0.26s var(--ease), opacity 0.2s var(--ease);
+      }
+
+      .reader:not(.chrome-on) .reader-bottom {
+        transform: translateY(calc(100% + 24px));
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .dock-progress {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 2px;
+      }
+
+      .dock-progress span {
+        font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
+        color: var(--r-ink-2);
+        min-width: 56px;
+        text-align: right;
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        flex: 1;
+        height: 18px;
+        background: none;
+        margin: 0;
+      }
+
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 2px;
+        border-radius: 2px;
+        background: var(--r-line);
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 12px;
+        height: 12px;
+        margin-top: -5px;
+        border-radius: 50%;
+        background: var(--r-accent);
+        border: 2px solid var(--r-surface);
+        box-shadow: 0 0 0 1px var(--r-accent);
+      }
+
+      input[type="range"]::-moz-range-track {
+        height: 2px;
+        border-radius: 2px;
+        background: var(--r-line);
+      }
+
+      input[type="range"]::-moz-range-thumb {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--r-accent);
+        border: 2px solid var(--r-surface);
+      }
+
+      .dock-actions {
+        display: flex;
+        justify-content: space-around;
+        margin-top: 4px;
+      }
+
+      .dock-actions button {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        padding: 6px 0 4px;
+        font-size: 10px;
+        letter-spacing: 0.06em;
+        color: var(--r-ink-2);
+        border-radius: 10px;
+      }
+
+      .dock-actions button:active {
+        background: var(--r-fill);
+      }
+
+      .dock-actions svg {
+        color: var(--r-ink);
+      }
+
+      /* PDF */
+      .pdf-view {
+        position: absolute;
+        inset: 0;
+        padding: 64px 0 46px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        background: oklch(82% 0.008 70);
+        scrollbar-width: none;
+        display: none;
+      }
+
+      .pdf-view::-webkit-scrollbar {
+        display: none;
+      }
+
+      .reader.is-pdf .pdf-view {
+        display: block;
+      }
+
+      .reader.is-pdf .page-stage,
+      .reader.is-pdf .folio {
+        display: none;
+      }
+
+      .pdf-page {
+        width: calc(var(--pdf-zoom, 1) * 100%);
+        min-height: 60%;
+        margin: 0 auto 14px;
+        background: #fdfcf9;
+        color: #24211c;
+        padding: 30px 26px;
+        box-shadow: 0 6px 20px -10px oklch(20% 0 0 / 0.35);
+        font-family: var(--serif);
+        font-size: 11.5px;
+        line-height: 1.95;
+        text-align: justify;
+      }
+
+      .pdf-page h3 {
+        margin: 0 0 16px;
+        font-size: 15px;
+        letter-spacing: 0.08em;
+      }
+
+      .pdf-page p {
+        margin: 0 0 0.8em;
+        text-indent: 2em;
+      }
+
+      .pdf-page .pdf-folio {
+        margin-top: 20px;
+        text-align: center;
+        font-size: 9px;
+        color: #8a8378;
+        letter-spacing: 0.1em;
+      }
+
+      .pdf-page[data-mock="true"] {
+        opacity: 0.9;
+      }
+
+      .pdf-hud {
+        position: absolute;
+        right: 14px;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        z-index: 7;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 999px;
+        background: var(--r-surface);
+        border: 1px solid var(--r-line);
+        color: var(--r-ink);
+        transition: opacity 0.2s var(--ease);
+      }
+
+      .reader.chrome-on .pdf-hud {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .pdf-hud button {
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        border-radius: 999px;
+        font-size: 15px;
+        line-height: 1;
+      }
+
+      .pdf-hud span {
+        font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
+        min-width: 38px;
+        text-align: center;
+        color: var(--r-ink-2);
+      }
+
+      /* ---------------------------------------------------------
+         面板（目录 / 设置 / 书签 / 导入 / 书籍操作）
+      --------------------------------------------------------- */
+      .backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        background: oklch(18% 0.012 60 / 0.34);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.24s var(--ease), visibility 0.24s;
+      }
+
+      .backdrop.is-open {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 22;
+        max-height: 82%;
+        display: flex;
+        flex-direction: column;
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: 24px 24px 0 0;
+        transform: translateY(102%);
+        transition: transform 0.3s var(--ease);
+        padding-bottom: env(safe-area-inset-bottom);
+        box-shadow: 0 -20px 50px -30px oklch(20% 0.02 60 / 0.6);
+      }
+
+      .sheet.is-open {
+        transform: none;
+      }
+
+      .reader .sheet {
+        background: var(--r-surface);
+        color: var(--r-ink);
+      }
+
+      /* 阅读面板跟随阅读主题 */
+      .sheet[data-theme="sepia"] {
+        --bg: oklch(93.8% 0.026 82);
+        --surface: oklch(95.8% 0.02 82);
+        --surface-2: oklch(92.5% 0.024 82);
+        --ink: oklch(28% 0.028 62);
+        --ink-2: oklch(44% 0.026 62);
+        --ink-3: oklch(50% 0.024 62);
+        --line: oklch(28% 0.028 62 / 0.12);
+        --line-strong: oklch(28% 0.028 62 / 0.18);
+        --accent: oklch(52% 0.14 40);
+        --accent-ink: oklch(46% 0.14 40);
+      }
+
+      .sheet[data-theme="night"] {
+        --bg: oklch(16.5% 0.01 60);
+        --surface: oklch(20.5% 0.012 60);
+        --surface-2: oklch(25% 0.012 60);
+        --ink: oklch(88% 0.012 75);
+        --ink-2: oklch(70% 0.012 75);
+        --ink-3: oklch(62% 0.012 75);
+        --line: oklch(88% 0.012 75 / 0.12);
+        --line-strong: oklch(88% 0.012 75 / 0.18);
+        --accent: oklch(70% 0.13 40);
+        --accent-ink: oklch(72% 0.12 40);
+      }
+
+      .sheet-grip {
+        width: 36px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--line-strong);
+        margin: 9px auto 4px;
+        flex: none;
+      }
+
+      .sheet-head {
+        flex: none;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 12px 22px 10px;
+      }
+
+      .sheet-head h3 {
+        margin: 0;
+        font-family: var(--serif);
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+      }
+
+      .sheet-head .sheet-sub {
+        font-size: 10.5px;
+        color: var(--ink-3);
+      }
+
+      .sheet-close {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        border-radius: 999px;
+        color: var(--ink-3);
+        margin-right: -6px;
+      }
+
+      .sheet-body {
+        overflow-y: auto;
+        padding: 0 22px 22px;
+        overscroll-behavior: contain;
+      }
+
+      .sheet-desc {
+        margin: 0 0 14px;
+        font-size: 12px;
+        line-height: 1.7;
+        color: var(--ink-3);
+      }
+
+      /* 目录 */
+      .toc-row {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--line);
+        color: var(--ink-2);
+        font-size: 13px;
+      }
+
+      .toc-row .toc-idx {
+        font-size: 9px;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.08em;
+        color: var(--ink-3);
+        width: 20px;
+        flex: none;
+      }
+
+      .toc-row .toc-name {
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .toc-row.is-current {
+        color: var(--accent-ink);
+        font-weight: 600;
+      }
+
+      .toc-row.is-current .toc-idx {
+        color: var(--accent-ink);
+      }
+
+      .toc-row.is-current::after {
+        content: "";
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      /* 设置 */
+      .setting {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 15px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .setting:last-child {
+        border-bottom: 0;
+      }
+
+      .setting-label {
+        font-size: 13px;
+        color: var(--ink-2);
+        letter-spacing: 0.02em;
+      }
+
+      .segmented {
+        display: flex;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 10px;
+        background: var(--surface-2);
+      }
+
+      .reader .segmented {
+        background: var(--r-fill);
+      }
+
+      .segmented button {
+        height: 28px;
+        padding: 0 11px;
+        border-radius: 8px;
+        font-size: 11.5px;
+        color: var(--ink-3);
+      }
+
+      .reader .segmented button {
+        color: var(--r-ink-2);
+      }
+
+      .segmented button.is-on {
+        background: var(--surface);
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: 0 1px 2px oklch(20% 0 0 / 0.08);
+      }
+
+      .reader .segmented button.is-on {
+        background: var(--r-surface);
+        color: var(--r-ink);
+      }
+
+      .theme-row {
+        display: flex;
+        gap: 14px;
+      }
+
+      .theme-opt {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        font-size: 10px;
+        color: var(--ink-3);
+      }
+
+      .theme-opt i {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 1px solid var(--line-strong);
+        display: block;
+        position: relative;
+      }
+
+      .theme-opt.is-on i {
+        box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent);
+      }
+
+      .theme-opt[data-theme="paper"] i {
+        background: #faf7f2;
+      }
+      .theme-opt[data-theme="sepia"] i {
+        background: #efe4cf;
+      }
+      .theme-opt[data-theme="night"] i {
+        background: #1c1a17;
+        border-color: #1c1a17;
+      }
+
+      .stepper {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px;
+        border-radius: 10px;
+        background: var(--surface-2);
+      }
+
+      .reader .stepper {
+        background: var(--r-fill);
+      }
+
+      .stepper button {
+        width: 30px;
+        height: 28px;
+        border-radius: 8px;
+        display: grid;
+        place-items: center;
+        color: var(--ink-2);
+      }
+
+      .reader .stepper button {
+        color: var(--r-ink);
+      }
+
+      .stepper button:active {
+        background: var(--surface);
+      }
+
+      .stepper var {
+        min-width: 40px;
+        text-align: center;
+        font-style: normal;
+        font-size: 11.5px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* 书签 */
+      .bm-row {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 0;
+        text-align: left;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .bm-mark {
+        width: 3px;
+        height: 30px;
+        border-radius: 2px;
+        background: var(--accent);
+        flex: none;
+      }
+
+      .bm-body {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .bm-title {
+        font-size: 13px;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .bm-sub {
+        margin-top: 3px;
+        font-size: 10.5px;
+        color: var(--ink-3);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bm-del {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        color: var(--ink-3);
+        border-radius: 999px;
+      }
+
+      .bm-del:active {
+        background: var(--surface-2);
+        color: var(--danger);
+      }
+
+      .empty-inline {
+        padding: 34px 10px;
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.8;
+        color: var(--ink-3);
+      }
+
+      /* 导入 */
+      .dropzone {
+        width: 100%;
+        border: 1px dashed var(--line-strong);
+        border-radius: 16px;
+        background: var(--surface-2);
+        padding: 26px 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        color: var(--ink-2);
+        transition: border-color 0.18s var(--ease), background 0.18s var(--ease);
+      }
+
+      .dropzone strong {
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .dropzone span {
+        font-size: 11px;
+        color: var(--ink-3);
+      }
+
+      .dropzone.is-over {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+
+      .sheet-note {
+        margin: 14px 2px 0;
+        font-size: 10.5px;
+        line-height: 1.7;
+        color: var(--ink-3);
+      }
+
+      /* 书籍操作 */
+      .book-sheet-head {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        padding: 4px 0 18px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .book-sheet-head .cover {
+        width: 56px;
+        flex: none;
+        border-radius: 4px;
+      }
+
+      .book-sheet-head h4 {
+        margin: 0 0 4px;
+        font-family: var(--serif);
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: 0.05em;
+      }
+
+      .book-sheet-head p {
+        margin: 0;
+        font-size: 11.5px;
+        color: var(--ink-3);
+      }
+
+      .action-row {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 2px;
+        font-size: 14px;
+        border-bottom: 1px solid var(--line);
+        color: var(--ink);
+      }
+
+      .action-row:last-child {
+        border-bottom: 0;
+      }
+
+      .action-row.is-danger {
+        color: var(--danger);
+      }
+
+      .action-row svg {
+        color: var(--ink-3);
+      }
+
+      /* 页码跳转 */
+      .jump-row {
+        display: flex;
+        gap: 10px;
+        padding: 4px 0 8px;
+      }
+
+      .jump-row input {
+        flex: 1;
+        height: 44px;
+        border-radius: 12px;
+        border: 1px solid var(--line-strong);
+        background: var(--surface-2);
+        padding: 0 14px;
+        font-size: 16px;
+        outline: none;
+        color: var(--ink);
+      }
+
+      .jump-row button {
+        height: 44px;
+        padding: 0 20px;
+        border-radius: 12px;
+        background: var(--ink);
+        color: var(--bg);
+        font-size: 13px;
+      }
+
+      /* Toast */
+      .toast {
+        position: absolute;
+        left: 50%;
+        bottom: calc(26px + env(safe-area-inset-bottom));
+        transform: translate(-50%, 12px);
+        z-index: 40;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        max-width: calc(100% - 44px);
+        padding: 11px 16px;
+        border-radius: 12px;
+        background: oklch(22% 0.014 60 / 0.96);
+        color: oklch(96% 0.008 75);
+        font-size: 12px;
+        letter-spacing: 0.02em;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.24s var(--ease);
+        box-shadow: 0 14px 30px -14px oklch(20% 0.02 60 / 0.7);
+      }
+
+      .toast.is-on {
+        opacity: 1;
+        visibility: visible;
+        transform: translate(-50%, 0);
+      }
+
+      .toast button {
+        color: oklch(84% 0.09 70);
+        font-size: 12px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .toast span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* 桌面说明 */
+      .stage-note {
+        position: fixed;
+        left: 26px;
+        bottom: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        color: oklch(40% 0.014 70);
+        font-size: 10.5px;
+        letter-spacing: 0.04em;
+      }
+
+      .stage-note b {
+        font-family: var(--serif);
+        font-size: 13px;
+        letter-spacing: 0.16em;
+        color: oklch(30% 0.014 70);
+      }
+
+      .stage-note .keys {
+        opacity: 0.7;
+      }
+
+      /* 小屏：铺满屏幕 */
+      @media (max-width: 759px) {
+        .stage {
+          padding: 0;
+          display: block;
+        }
+
+        .device {
+          width: 100%;
+          height: 100dvh;
+          border-radius: 0;
+          border: 0;
+          box-shadow: none;
+        }
+
+        .statusbar,
+        .stage-note {
+          display: none;
+        }
+      }
+
+      @media (min-width: 760px) and (max-height: 900px) {
+        .device {
+          width: 360px;
+          height: 760px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="device" id="device">
+        <div class="statusbar" aria-hidden="true">
+          <span>9:41</span>
+          <span class="sb-right">
+            <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor" aria-hidden="true">
+              <rect x="0" y="7" width="3" height="4" rx="1" />
+              <rect x="4.5" y="5" width="3" height="6" rx="1" />
+              <rect x="9" y="2.5" width="3" height="8.5" rx="1" />
+              <rect x="13.5" y="0" width="3" height="11" rx="1" />
+            </svg>
+            <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor" aria-hidden="true">
+              <path
+                d="M8 9.2a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Zm0-3.4c1.3 0 2.5.5 3.4 1.4l-1.2 1.2A3.4 3.4 0 0 0 8 7.5c-.8 0-1.6.3-2.2.9L4.6 7.2A4.8 4.8 0 0 1 8 5.8Zm0-3.2c2.2 0 4.2.9 5.7 2.3l-1.2 1.2A6.4 6.4 0 0 0 8 4.4c-1.7 0-3.3.7-4.5 1.7L2.3 4.9A8 8 0 0 1 8 2.6Z"
+              />
+            </svg>
+            <svg width="25" height="12" viewBox="0 0 25 12" fill="none" aria-hidden="true">
+              <rect x="0.5" y="0.5" width="21" height="11" rx="3" stroke="currentColor" opacity="0.4" />
+              <rect x="2" y="2" width="16" height="8" rx="1.6" fill="currentColor" />
+              <path d="M23 4v4a2.2 2.2 0 0 0 0-4Z" fill="currentColor" opacity="0.5" />
+            </svg>
+          </span>
+        </div>
+
+        <div class="app" id="app">
+          <!-- ============ 书架 ============ -->
+          <section class="screen is-active" id="shelf" aria-label="书架">
+            <header class="shelf-head">
+              <div>
+                <h1 class="wordmark">拾页<em>LOCAL</em></h1>
+                <p class="tagline">本地藏书 · <span id="shelfCount">6</span> 册 · 离线可读</p>
+              </div>
+              <div class="head-actions">
+                <button class="icon-btn" id="searchBtn" aria-label="搜索藏书">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="9" cy="9" r="5.4" />
+                    <path d="m13.2 13.2 3.3 3.3" />
+                  </svg>
+                </button>
+                <button class="icon-btn is-solid" id="importBtn" aria-label="导入电子书">
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+                    <path d="M10 4.6v10.8M4.6 10h10.8" />
+                  </svg>
+                </button>
+              </div>
+            </header>
+
+            <main class="shelf-main" id="shelfMain">
+              <button class="resume" id="resumeCard" hidden>
+                <span id="resumeCover"></span>
+                <span class="resume-body">
+                  <span class="overline">CONTINUE READING</span>
+                  <span class="resume-title" id="resumeTitle"></span>
+                  <span class="resume-sub" id="resumeSub"></span>
+                  <span class="resume-progress">
+                    <span class="bar"><i id="resumeBar"></i></span>
+                    <span id="resumePercent"></span>
+                  </span>
+                </span>
+                <svg class="chev" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m8 5 5 5-5 5" />
+                </svg>
+              </button>
+
+              <div class="section-head">
+                <h2>全部藏书 <span id="bookCount">6 册</span></h2>
+                <button class="text-btn" id="sortBtn">
+                  <span id="sortLabel">最近阅读</span>
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m3 4.5 3 3 3-3" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="chips" id="formatChips" role="tablist" aria-label="按格式筛选">
+                <button class="chip is-on" data-filter="all" role="tab" aria-selected="true">全部</button>
+                <button class="chip" data-filter="TXT" role="tab" aria-selected="false">TXT</button>
+                <button class="chip" data-filter="PDF" role="tab" aria-selected="false">PDF</button>
+              </div>
+
+              <div class="grid" id="bookGrid"></div>
+
+              <div class="empty" id="shelfEmpty" hidden>
+                <div class="empty-ico">
+                  <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H13v20H6.5A2.5 2.5 0 0 1 4 21.5v-15Z" />
+                    <path d="M24 6.5A2.5 2.5 0 0 0 21.5 4H15v20h6.5A2.5 2.5 0 0 0 24 21.5v-15Z" />
+                  </svg>
+                </div>
+                <h3>书架还空着</h3>
+                <p>导入 TXT 或 PDF，文件只留在这台设备上，不上传任何服务器。</p>
+                <button class="btn-primary" id="emptyImport">导入第一本书</button>
+              </div>
+
+              <p class="shelf-note" id="shelfNote">长按封面可管理书籍</p>
+            </main>
+          </section>
+
+          <!-- ============ 搜索 ============ -->
+          <div class="search-layer" id="searchLayer" aria-hidden="true">
+            <div class="search-bar">
+              <label class="search-field">
+                <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                  <circle cx="9" cy="9" r="5.4" />
+                  <path d="m13.2 13.2 3.3 3.3" />
+                </svg>
+                <input id="searchInput" type="search" placeholder="搜索书名或作者" autocomplete="off" />
+              </label>
+              <button class="search-cancel" id="searchCancel">取消</button>
+            </div>
+            <div class="search-results" id="searchResults"></div>
+          </div>
+
+          <!-- ============ 阅读器 ============ -->
+          <section class="screen reader chrome-on" id="reader" data-theme="paper" aria-label="阅读器">
+            <div class="reader-top" id="readerTop">
+              <button class="rbtn" id="readerBack" aria-label="返回书架">
+                <svg width="21" height="21" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12.5 4.5 6.5 10l6 5.5" />
+                </svg>
+              </button>
+              <div class="reader-top-title">
+                <b id="rTitle">山月记</b>
+                <span id="rSub">第 2 章 · 渡口</span>
+              </div>
+              <button class="rbtn" id="bookmarkBtn" aria-label="添加书签">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 3.6h8a1 1 0 0 1 1 1v11.8l-5-3.5-5 3.5V4.6a1 1 0 0 1 1-1Z" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="page-stage" id="pageStage">
+              <div class="page-flow" id="pageFlow"></div>
+            </div>
+
+            <div class="pdf-view" id="pdfView"></div>
+
+            <div class="folio" id="folio">23 / 412</div>
+
+            <div class="pdf-hud" id="pdfHud">
+              <button id="zoomOut" aria-label="缩小">−</button>
+              <span id="zoomLabel">100%</span>
+              <button id="zoomIn" aria-label="放大">+</button>
+            </div>
+
+            <div class="reader-bottom" id="readerBottom">
+              <div class="dock-progress">
+                <input type="range" id="progressSlider" min="0" max="1000" value="460" aria-label="阅读进度" />
+                <span id="progressLabel">46%</span>
+              </div>
+              <div class="dock-actions">
+                <button data-open="toc">
+                  <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                    <path d="M4 5.5h12M4 10h12M4 14.5h8" />
+                  </svg>
+                  目录
+                </button>
+                <button data-open="settings">
+                  <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                    <path d="M3.5 6.5h13M3.5 13.5h13" />
+                    <circle cx="8" cy="6.5" r="1.8" fill="var(--r-bg)" />
+                    <circle cx="12.5" cy="13.5" r="1.8" fill="var(--r-bg)" />
+                  </svg>
+                  设置
+                </button>
+                <button data-open="bookmarks">
+                  <svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 3.6h8a1 1 0 0 1 1 1v11.8l-5-3.5-5 3.5V4.6a1 1 0 0 1 1-1Z" />
+                  </svg>
+                  书签
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ 遮罩与面板 ============ -->
+          <div class="backdrop" id="backdrop"></div>
+
+          <div class="sheet" id="sheet-toc" role="dialog" aria-modal="true" aria-label="目录">
+            <div class="sheet-grip"></div>
+            <div class="sheet-head">
+              <h3>目录</h3>
+              <span class="sheet-sub" id="tocCount"></span>
+              <button class="sheet-close" data-close aria-label="关闭">✕</button>
+            </div>
+            <div class="sheet-body" id="tocBody"></div>
+          </div>
+
+          <div class="sheet" id="sheet-settings" role="dialog" aria-modal="true" aria-label="阅读设置">
+            <div class="sheet-grip"></div>
+            <div class="sheet-head">
+              <h3>阅读设置</h3>
+              <span class="sheet-sub">实时预览</span>
+              <button class="sheet-close" data-close aria-label="关闭">✕</button>
+            </div>
+            <div class="sheet-body">
+              <div class="setting">
+                <span class="setting-label">主题</span>
+                <div class="theme-row" id="themeRow">
+                  <button class="theme-opt is-on" data-theme="paper"><i></i>纸白</button>
+                  <button class="theme-opt" data-theme="sepia"><i></i>护眼</button>
+                  <button class="theme-opt" data-theme="night"><i></i>夜间</button>
+                </div>
+              </div>
+              <div class="setting">
+                <span class="setting-label">字体</span>
+                <div class="segmented" id="fontSeg">
+                  <button data-font="serif" class="is-on">宋体</button>
+                  <button data-font="sans">黑体</button>
+                </div>
+              </div>
+              <div class="setting">
+                <span class="setting-label">字号</span>
+                <div class="stepper">
+                  <button id="sizeDown" aria-label="减小字号">−</button>
+                  <var id="sizeValue">18</var>
+                  <button id="sizeUp" aria-label="增大字号">+</button>
+                </div>
+              </div>
+              <div class="setting">
+                <span class="setting-label">行距</span>
+                <div class="segmented" id="lhSeg">
+                  <button data-lh="1.7">紧凑</button>
+                  <button data-lh="1.95" class="is-on">标准</button>
+                  <button data-lh="2.25">宽松</button>
+                </div>
+              </div>
+              <div class="setting" id="modeSetting">
+                <span class="setting-label">翻页方式</span>
+                <div class="segmented" id="modeSeg">
+                  <button data-mode="page" class="is-on">左右翻页</button>
+                  <button data-mode="scroll">上下滚动</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sheet" id="sheet-bookmarks" role="dialog" aria-modal="true" aria-label="书签">
+            <div class="sheet-grip"></div>
+            <div class="sheet-head">
+              <h3>书签</h3>
+              <span class="sheet-sub" id="bmCount"></span>
+              <button class="sheet-close" data-close aria-label="关闭">✕</button>
+            </div>
+            <div class="sheet-body" id="bmBody"></div>
+          </div>
+
+          <div class="sheet" id="sheet-import" role="dialog" aria-modal="true" aria-label="导入电子书">
+            <div class="sheet-grip"></div>
+            <div class="sheet-head">
+              <h3>导入电子书</h3>
+              <span class="sheet-sub">TXT · PDF</span>
+              <button class="sheet-close" data-close aria-label="关闭">✕</button>
+            </div>
+            <div class="sheet-body">
+              <p class="sheet-desc">从手机本地选择文件，支持多选。文件只保存在本机浏览器，不会上传。</p>
+              <button class="dropzone" id="dropzone">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5" />
+                  <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+                </svg>
+                <strong>选择或拖入文件</strong>
+                <span>支持 .txt 与 .pdf</span>
+              </button>
+              <p class="sheet-note">原型阶段：导入的书籍仅保存在本次会话，刷新页面后重置。正式版将写入 IndexedDB，刷新不丢失。</p>
+            </div>
+          </div>
+
+          <div class="sheet" id="sheet-book" role="dialog" aria-modal="true" aria-label="书籍操作">
+            <div class="sheet-grip"></div>
+            <div class="sheet-head">
+              <h3>书籍</h3>
+              <span></span>
+              <button class="sheet-close" data-close aria-label="关闭">✕</button>
+            </div>
+            <div class="sheet-body" id="bookSheetBody"></div>
+          </div>
+
+          <div class="sheet" id="sheet-jump" role="dialog" aria-modal="true" aria-label="跳转页码">
+            <div class="sheet-grip"></div>
+            <div class="sheet-head">
+              <h3>跳转页码</h3>
+              <span class="sheet-sub" id="jumpTotal"></span>
+              <button class="sheet-close" data-close aria-label="关闭">✕</button>
+            </div>
+            <div class="sheet-body">
+              <div class="jump-row">
+                <input id="jumpInput" type="number" inputmode="numeric" min="1" placeholder="输入页码" />
+                <button id="jumpGo">前往</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="toast" id="toast" role="status" aria-live="polite">
+            <span id="toastText"></span>
+            <button id="toastAction" hidden></button>
+          </div>
+
+          <input type="file" id="fileInput" accept=".txt,.pdf,text/plain,application/pdf" multiple hidden />
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-note" aria-hidden="true">
+      <b>拾页</b>
+      <span>高保真界面原型 · 390 × 844</span>
+      <span class="keys">← → 翻页 · Esc 返回</span>
+    </div>
+
+    <script>
+      (() => {
+        'use strict'
+
+        const $ = (sel, root = document) => root.querySelector(sel)
+        const $$ = (sel, root = document) => [...root.querySelectorAll(sel)]
+        const esc = (s) =>
+          String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+
+        /* ---------------- 示例内容 ---------------- */
+        const CHAPTER_SHAN = [
+          {
+            title: '山雨',
+            paras: [
+              '雨是从后半夜下起来的。起初只是屋檐上零星的几声，像有人用指节轻轻叩门。到了天亮，整座山都被雨声填满了。',
+              '我坐在窗前，把那封已经读过三遍的信又展开一次。纸边被手指磨得发软，墨迹在潮气里微微洇开，像一小片化开的夜色。',
+              '信上只有两行字：山里的柿子熟了，你若得空，回来看看。落款没有名字，只画了一道弯弯的墨痕，像月牙，也像渡口那条拴船的铁链。',
+              '我离开这里已经十一年。十一年里，我换过四座城市、七份工作，最后在一间朝北的出租屋里安顿下来，学会了对所有人微笑，也学会了不再解释自己。',
+              '雨小了一些。我合上信，忽然决定回去。',
+            ],
+          },
+          {
+            title: '渡口',
+            paras: [
+              '到镇上时，天色将晚。班车把我丢在路口，司机指了指山下，说渡口还在老地方，只是摆渡的人换了。',
+              '石阶被雨水洗得发亮，一级一级往下，像是通向某个被时间收起来的抽屉。江面很宽，雾从水上升起来，把对岸的灯火揉成一团团模糊的光。',
+              '船是旧的，木板上有一道补过的裂缝。撑船的是个年轻人，戴着一顶褪色的草帽，见我上来，只点了点头。',
+              '“到对岸？”他问。',
+              '“到对岸。”我说。',
+              '船离了岸，桨声一下一下，很慢。我忽然想起小时候，也是这样的雾，也是这样的水声。父亲坐在船头，背影像一座沉默的山。',
+              '年轻人忽然开口：“你是林家老二吧。”',
+              '我没有回答。雾里，对岸的轮廓一点点清晰起来，像一个人慢慢睁开眼睛。',
+            ],
+          },
+          {
+            title: '空屋',
+            paras: [
+              '老屋在半山腰，门锁着，钥匙压在门框上第三块砖下面。',
+              '推门进去，一股旧木头和干草的气味扑面而来。堂屋里的一切都还在原来的位置，八仙桌、竹椅、墙上的相框。只是所有东西都蒙着一层薄薄的灰，像被时间轻轻盖上了一床被子。',
+              '我在父亲的房间里坐了很久。窗外雨停了，云散开一道缝，月光漏下来，落在桌上那只搪瓷杯里。',
+              '抽屉最底层，压着一沓信。每一封都没有寄出，收信人写着我的名字。',
+              '最早的一封写于十一年前的秋天：家里的柿子熟了，你若得空，回来看看。',
+              '我把信一封一封读完，天已经亮了。山里的鸟叫得很密，一声接着一声，像有人在很远的地方，替我把那些没说出口的话，慢慢说了出来。',
+            ],
+          },
+        ]
+
+        const CHAPTER_SUB = [
+          {
+            title: '夜晚的潜水艇',
+            paras: [
+              '那年夏天，我在阁楼上造一艘潜水艇。材料是旧木板、铁皮罐头和一台报废的收音机。',
+              '我把它命名为“夜航号”。白天它只是一堆无人问津的杂物，到了夜里，它就从窗口出发，驶入一片只有我知道的海。',
+              '海面以下没有声音。所有的灯都熄灭了，只有仪表盘上一点微弱的绿光，照着不断上升的气泡。',
+              '后来我长大了，阁楼被拆掉，那艘潜水艇不知去向。但某些失眠的夜里，我仍能听见螺旋桨转动的声音，很轻，像谁在很远的地方翻身。',
+            ],
+          },
+          {
+            title: '竹峰寺',
+            paras: [
+              '竹峰寺在山顶，从镇上走上去要两个钟头。石阶很窄，两侧是密密的竹林，风一过，整座山都在响。',
+              '寺里只有一位老僧，见到我，也不问来意，只倒了一杯茶。茶是凉的，杯底沉着两片叶子。',
+              '我在廊下坐到天黑。山下的灯火一盏一盏亮起来，像有人把星星撒在了地上。',
+              '临走时，老僧说：心里有事的人，才走这么远的路上山。我没有否认。',
+            ],
+          },
+        ]
+
+        const CHAPTER_STRANGER = [
+          {
+            title: '母亲',
+            paras: [
+              '母亲下葬那天，天气很好。阳光落在黑色的伞面上，晃得人睁不开眼。',
+              '我请了三天假，从城里赶回来。亲戚们围在院子里，低声说着话，偶尔看我一眼，又很快移开。',
+              '整个过程我都很清醒。我记得抬棺的人手上有老茧，记得泥土落下去的声音，记得有人在角落里点燃了一支烟。',
+              '回到住处，我睡了很久。醒来时天已经黑了，房间里很静，静得能听见冰箱的嗡嗡声。我忽然意识到，从此以后，再没有人会在电话里问我吃饭了没有。',
+              '我没有哭。我只是坐在床边，一直坐到天亮。',
+            ],
+          },
+        ]
+
+        const CHAPTER_FAREWELL = [
+          {
+            title: '遇见',
+            paras: [
+              '第一次见到她，是在一家二十四小时营业的便利店。凌晨两点，她站在冷柜前，挑一瓶牛奶，挑了很久。',
+              '我那时刚下班，衬衫皱得像一张揉过的报纸。她转过头，看了我一眼，说：你看起来很累。',
+              '我说：是啊。她说：那你要不要喝点热的。',
+              '后来我们坐在店外的台阶上，各自捧着一杯关东煮。城市的灯一盏一盏灭下去，我们谁也没有提要走。',
+              '很多年以后我才明白，有些告别是从第一次见面就开始的。只是当时我们都以为，那只是一个普通的夜晚。',
+            ],
+          },
+        ]
+
+        const PDF_PARAS = [
+          '在很长一段时间里，人们相信知识应当被完整地保存，而不是被快速地取用。书籍因此成为容器，书架则成为一座安静的仓库。',
+          '数字技术改变了这一切。文本从纸面上脱落，变成可以被检索、复制、重新排列的数据。阅读不再必然与翻页的动作绑定。',
+          '但容器消失之后，注意力并没有变得更自由。相反，它被切成更小的片段，散落在无数个窗口之间。',
+          '于是问题重新回到原点：我们需要的究竟是更多的书，还是更完整的阅读？',
+          '这本小册子试图讨论的，正是这样一个略显陈旧的问题。',
+          '在展开讨论之前，有必要先区分两种不同的保存：一种是把文字留在原地，另一种是把文字放进可以随时被调用的系统里。',
+          '前者依赖记忆与秩序，后者依赖索引与接口。它们看起来只是技术路径的差别，实际上塑造了完全不同的阅读伦理。',
+          '当一个读者可以在三秒内跳到任意一页，他还会不会愿意花一个下午，沿着作者的思路慢慢走下去？',
+          '没有人能给出确定的答案。但每一次翻页，都是一次微小的选择。',
+        ]
+
+        const PDF_PARAS_2 = [
+          '设计的起点并不是形式，而是对日常的重新注视。一只杯子、一张车票、一段楼梯，都携带着被忽略的信息。',
+          '当设计师愿意放慢速度，那些原本不可见的细节会逐渐浮现：纸张的重量、墨色的深浅、手指触碰边缘时的阻力。',
+          '所谓“无印”，并非没有设计，而是把设计藏进使用之中，让人只感到顺手，却说不清为什么。',
+          '这种克制需要更精确的判断。少，不是空；简，也不是省。',
+          '在这个意义上，设计是一种关于分寸的训练。',
+          '白色的房间里，光线从纸面反射回来，落到观察者的眼睛里。物体没有发声，但它已经在说话。',
+          '我们所说的“留白”，并不是让某处空着，而是给观看留出呼吸的时间与位置。',
+          '当一切都恰到好处时，使用者不会注意到设计的存在，只会觉得事情本来就该这样。',
+          '这或许就是设计最安静的成功。',
+        ]
+
+        const PALETTES = [
+          { v: 0, bg: '#1e463b', ink: '#f1e8d6', accent: '#d7b26a' },
+          { v: 3, bg: '#a9532f', ink: '#f7ecdd', accent: '#f0c98a' },
+          { v: 2, bg: '#1c2b45', ink: '#e6ecf5', accent: '#8fb3d9' },
+          { v: 1, bg: '#d9cdb9', ink: '#2b2620', accent: '#a1482f' },
+          { v: 3, bg: '#e9e3d5', ink: '#24211c', accent: '#b4492f' },
+          { v: 0, bg: '#33302b', ink: '#e9e1d2', accent: '#c9a35f' },
+          { v: 1, bg: '#5b2f39', ink: '#f4e6d8', accent: '#d9a45f' },
+          { v: 2, bg: '#2f3a33', ink: '#e9e7dc', accent: '#b6c39a' },
+          { v: 3, bg: '#2b3a4a', ink: '#e8eef5', accent: '#88a9c4' },
+        ]
+
+        const state = {
+          books: [
+            {
+              id: 'shan',
+              title: '山月记',
+              author: '中岛敦',
+              format: 'TXT',
+              progress: 0.46,
+              lastRead: Date.now() - 1000 * 60 * 32,
+              lastChapter: 1,
+              lastPage: 0,
+              chapters: CHAPTER_SHAN,
+              cover: PALETTES[0],
+            },
+            {
+              id: 'sapiens',
+              title: '人类简史',
+              author: '尤瓦尔·赫拉利',
+              format: 'PDF',
+              progress: 0.12,
+              lastRead: Date.now() - 1000 * 60 * 60 * 5,
+              pdfPage: 53,
+              pdfTotal: 440,
+              pdfParas: PDF_PARAS,
+              pdfHeading: '第一章　认知革命',
+              cover: PALETTES[1],
+            },
+            {
+              id: 'submarine',
+              title: '夜晚的潜水艇',
+              author: '陈春成',
+              format: 'TXT',
+              progress: 1,
+              lastRead: Date.now() - 1000 * 60 * 60 * 26,
+              lastChapter: 1,
+              lastPage: 9,
+              chapters: CHAPTER_SUB,
+              cover: PALETTES[2],
+            },
+            {
+              id: 'stranger',
+              title: '局外人',
+              author: '阿尔贝·加缪',
+              format: 'TXT',
+              progress: 0,
+              lastRead: Date.now() - 1000 * 60 * 60 * 48,
+              lastChapter: 0,
+              lastPage: 0,
+              chapters: CHAPTER_STRANGER,
+              cover: PALETTES[3],
+            },
+            {
+              id: 'design',
+              title: '设计中的设计',
+              author: '原研哉',
+              format: 'PDF',
+              progress: 0.68,
+              lastRead: Date.now() - 1000 * 60 * 60 * 72,
+              pdfPage: 152,
+              pdfTotal: 224,
+              pdfParas: PDF_PARAS_2,
+              pdfHeading: '第三章　白',
+              cover: PALETTES[4],
+            },
+            {
+              id: 'farewell',
+              title: '漫长的告别',
+              author: '雷蒙德·钱德勒',
+              format: 'TXT',
+              progress: 0.23,
+              lastRead: Date.now() - 1000 * 60 * 60 * 96,
+              lastChapter: 0,
+              lastPage: 0,
+              chapters: CHAPTER_FAREWELL,
+              cover: PALETTES[5],
+            },
+          ],
+          filter: 'all',
+          sort: 'recent',
+          current: null,
+          chapter: 0,
+          page: 0,
+          pages: 1,
+          mode: 'page',
+          theme: 'paper',
+          font: 'serif',
+          size: 18,
+          lh: 1.95,
+          chrome: true,
+          sheet: null,
+          bookmarks: {},
+          pdfZoom: 1,
+          pdfPage: 1,
+          view: 'shelf',
+          lastDeleted: null,
+          suppressClick: false,
+        }
+
+        const el = {
+          device: $('#device'),
+          shelf: $('#shelf'),
+          reader: $('#reader'),
+          grid: $('#bookGrid'),
+          shelfMain: $('#shelfMain'),
+          empty: $('#shelfEmpty'),
+          note: $('#shelfNote'),
+          count: $('#shelfCount'),
+          bookCount: $('#bookCount'),
+          resume: $('#resumeCard'),
+          resumeCover: $('#resumeCover'),
+          resumeTitle: $('#resumeTitle'),
+          resumeSub: $('#resumeSub'),
+          resumeBar: $('#resumeBar'),
+          resumePercent: $('#resumePercent'),
+          searchLayer: $('#searchLayer'),
+          searchInput: $('#searchInput'),
+          searchResults: $('#searchResults'),
+          stage: $('#pageStage'),
+          flow: $('#pageFlow'),
+          folio: $('#folio'),
+          fTitle: $('#rTitle'),
+          fSub: $('#rSub'),
+          bookmarkBtn: $('#bookmarkBtn'),
+          slider: $('#progressSlider'),
+          progressLabel: $('#progressLabel'),
+          readerBottom: $('#readerBottom'),
+          pdfView: $('#pdfView'),
+          pdfHud: $('#pdfHud'),
+          zoomLabel: $('#zoomLabel'),
+          backdrop: $('#backdrop'),
+          toast: $('#toast'),
+          toastText: $('#toastText'),
+          toastAction: $('#toastAction'),
+          fileInput: $('#fileInput'),
+          tocBody: $('#tocBody'),
+          tocCount: $('#tocCount'),
+          bmBody: $('#bmBody'),
+          bmCount: $('#bmCount'),
+          bookSheetBody: $('#bookSheetBody'),
+        }
+
+        /* ---------------- 工具 ---------------- */
+        let toastTimer = null
+        function toast(text, actionLabel, onAction) {
+          clearTimeout(toastTimer)
+          el.toastText.textContent = text
+          if (actionLabel) {
+            el.toastAction.hidden = false
+            el.toastAction.textContent = actionLabel
+            el.toastAction.onclick = () => {
+              hideToast()
+              onAction && onAction()
+            }
+          } else {
+            el.toastAction.hidden = true
+          }
+          el.toast.classList.add('is-on')
+          toastTimer = setTimeout(hideToast, actionLabel ? 5200 : 2200)
+        }
+        function hideToast() {
+          el.toast.classList.remove('is-on')
+        }
+
+        function percentText(p) {
+          if (p <= 0) return '未读'
+          if (p >= 0.999) return '已读完'
+          return Math.round(p * 100) + '%'
+        }
+
+        function coverMarkup(book) {
+          const c = book.cover
+          const glyph = c.v === 2 ? `<span class="cover-glyph">${esc(book.title.slice(0, 1))}</span>` : ''
+          const tick = c.v === 3 ? '<span class="cover-tick"></span>' : ''
+          const long = book.title.length > 6 ? ' is-long' : ''
+          return `<span class="cover v${c.v}${long}" style="--c-bg:${c.bg};--c-ink:${c.ink};--c-accent:${c.accent}">
+            ${glyph}${tick}
+            <span class="cover-kicker">${book.format}</span>
+            <span class="cover-title">${esc(book.title)}</span>
+            <span class="cover-author">${esc(book.author)}</span>
+          </span>`
+        }
+
+        function bookById(id) {
+          return state.books.find((b) => b.id === id)
+        }
+
+        /* ---------------- 书架渲染 ---------------- */
+        function visibleBooks() {
+          let list = state.books.filter((b) => state.filter === 'all' || b.format === state.filter)
+          list = list.slice().sort((a, b) =>
+            state.sort === 'recent' ? b.lastRead - a.lastRead : a.title.localeCompare(b.title, 'zh-Hans-CN'),
+          )
+          return list
+        }
+
+        function renderShelf() {
+          const list = visibleBooks()
+          const total = state.books.length
+          el.count.textContent = total
+          el.bookCount.textContent = `${total} 册`
+          el.note.hidden = total === 0
+
+          const resume = state.books
+            .filter((b) => b.progress > 0 && b.progress < 1)
+            .sort((a, b) => b.lastRead - a.lastRead)[0]
+          if (resume) {
+            el.resume.hidden = false
+            el.resumeCover.innerHTML = coverMarkup(resume)
+            el.resumeTitle.textContent = resume.title
+            el.resumeSub.textContent =
+              resume.format === 'PDF'
+                ? `PDF · 第 ${resume.pdfPage || 1} 页`
+                : `第 ${(resume.lastChapter || 0) + 1} 章 · ${resume.chapters[resume.lastChapter || 0].title}`
+            el.resumeBar.style.width = Math.round(resume.progress * 100) + '%'
+            el.resumePercent.textContent = percentText(resume.progress)
+            el.resume.onclick = () => openBook(resume.id)
+          } else {
+            el.resume.hidden = true
+          }
+
+          if (!list.length) {
+            el.grid.innerHTML = ''
+            el.empty.hidden = total !== 0
+            if (total !== 0) {
+              el.note.hidden = true
+              el.grid.innerHTML = `<p class="empty-inline" style="grid-column:1/-1">没有 ${state.filter} 格式的书籍</p>`
+            }
+            return
+          }
+          el.empty.hidden = true
+          el.grid.innerHTML = list
+            .map((b, i) => {
+              const progress = Math.round(b.progress * 100)
+              return `<button class="book" data-id="${b.id}" style="--i:${i}" aria-label="打开《${esc(b.title)}》">
+                <span class="book-cover">${coverMarkup(b)}</span>
+                <span class="book-title">${esc(b.title)}</span>
+                <span class="book-meta">${esc(b.author)}<i></i>${percentText(b.progress)}</span>
+                <span class="book-track"><i style="width:${progress}%"></i></span>
+              </button>`
+            })
+            .join('')
+        }
+
+        /* ---------------- 搜索 ---------------- */
+        function openSearch() {
+          el.searchLayer.classList.add('is-open')
+          el.searchLayer.setAttribute('aria-hidden', 'false')
+          renderSearch('')
+          setTimeout(() => el.searchInput.focus(), 60)
+        }
+
+        function closeSearch() {
+          el.searchLayer.classList.remove('is-open')
+          el.searchLayer.setAttribute('aria-hidden', 'true')
+          el.searchInput.value = ''
+        }
+
+        function renderSearch(q) {
+          const key = q.trim().toLowerCase()
+          const list = state.books.filter(
+            (b) => !key || b.title.toLowerCase().includes(key) || b.author.toLowerCase().includes(key),
+          )
+          if (!list.length) {
+            el.searchResults.innerHTML = `<p class="search-empty">没有找到「${esc(q)}」<br />换个书名或作者试试</p>`
+            return
+          }
+          el.searchResults.innerHTML = list
+            .map(
+              (b) => `<button class="result" data-id="${b.id}">
+                <span class="mini-cover" style="--c-bg:${b.cover.bg};--c-ink:${b.cover.ink}">${esc(b.title.slice(0, 1))}</span>
+                <span class="result-body">
+                  <span class="result-title">${esc(b.title)}</span>
+                  <span class="result-meta">${esc(b.author)} · ${b.format} · ${percentText(b.progress)}</span>
+                </span>
+                <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--ink-3)">
+                  <path d="m8 5 5 5-5 5" />
+                </svg>
+              </button>`,
+            )
+            .join('')
+        }
+
+        /* ---------------- 视图切换 ---------------- */
+        function setView(view) {
+          state.view = view
+          const isReader = view === 'reader'
+          el.shelf.classList.toggle('is-active', !isReader)
+          el.reader.classList.toggle('is-active', isReader)
+          if (isReader) closeSearch()
+          updateStatusBar()
+        }
+
+        function updateStatusBar() {
+          const dark = state.view === 'reader' && state.theme === 'night'
+          el.device.classList.toggle('ui-dark', dark)
+        }
+
+        /* ---------------- 打开 / 关闭书 ---------------- */
+        function openBook(id) {
+          const book = bookById(id)
+          if (!book) return
+          state.current = book
+          state.chapter = book.lastChapter || 0
+          state.page = book.lastPage || 0
+          state.pdfPage = book.pdfPage || 1
+          state.pdfZoom = 1
+          state.chrome = true
+          el.reader.classList.add('chrome-on')
+          el.reader.classList.toggle('is-pdf', book.format === 'PDF')
+          el.reader.dataset.theme = state.theme
+          el.fTitle.textContent = book.title
+          el.progressLabel.style.cursor = book.format === 'PDF' ? 'pointer' : 'default'
+          applyReaderVars()
+          closeSearch()
+          closeSheets()
+          if (book.format === 'PDF') {
+            renderPdf()
+            updateBookmarkBtn()
+          } else {
+            renderChapter(false)
+          }
+          setView('reader')
+        }
+
+        function closeReader() {
+          if (!state.current) return setView('shelf')
+          storeProgress()
+          state.current.lastRead = Date.now()
+          state.current = null
+          setView('shelf')
+          renderShelf()
+        }
+
+        function applyReaderVars() {
+          el.reader.style.setProperty('--reader-size', state.size + 'px')
+          el.reader.style.setProperty('--reader-lh', String(state.lh))
+          el.reader.style.setProperty('--reader-font', state.font === 'serif' ? 'var(--serif)' : 'var(--sans)')
+          el.reader.dataset.theme = state.theme
+          updateStatusBar()
+        }
+
+        /* ---------------- TXT 渲染与分页 ---------------- */
+        function chapterLength(ch) {
+          return ch.title.length + ch.paras.reduce((n, p) => n + p.length, 0)
+        }
+
+        function overallPercent() {
+          const book = state.current
+          if (!book || !book.chapters) return 0
+          const lens = book.chapters.map(chapterLength)
+          const total = lens.reduce((a, b) => a + b, 0) || 1
+          const before = lens.slice(0, state.chapter).reduce((a, b) => a + b, 0)
+          let within = 0
+          if (state.mode === 'scroll') {
+            const max = el.stage.scrollHeight - el.stage.clientHeight
+            within = max > 0 ? el.stage.scrollTop / max : 0
+          } else {
+            within = state.pages > 1 ? state.page / (state.pages - 1) : 0
+          }
+          return Math.min(1, (before + within * lens[state.chapter]) / total)
+        }
+
+        function renderChapter(resetPage = true) {
+          const book = state.current
+          if (!book || book.format === 'PDF') return
+          const ch = book.chapters[state.chapter]
+          if (!ch) return
+          el.stage.classList.toggle('is-scroll', state.mode === 'scroll')
+          el.fSub.textContent = `第 ${state.chapter + 1} 章 · ${ch.title}`
+          el.flow.innerHTML = `
+            <div class="page-chapter">
+              <span class="page-kicker">CHAPTER ${String(state.chapter + 1).padStart(2, '0')}</span>
+              <h2>${esc(ch.title)}</h2>
+            </div>
+            ${ch.paras.map((p) => `<p>${esc(p)}</p>`).join('')}
+          `
+          if (resetPage) state.page = 0
+          el.stage.scrollTop = 0
+          layoutPages()
+          updateReaderChrome()
+          updateBookmarkBtn()
+          storeProgress()
+        }
+
+        let layoutRaf = 0
+        function layoutPages() {
+          cancelAnimationFrame(layoutRaf)
+          layoutRaf = requestAnimationFrame(() => {
+            if (!state.current || state.current.format === 'PDF') return
+            if (state.mode === 'scroll') {
+              state.pages = 1
+              applyPageShift(false)
+              updateReaderChrome()
+              return
+            }
+            const cs = getComputedStyle(el.stage)
+            const contentW =
+              el.stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+            const gap = 48
+            el.flow.style.width = contentW + 'px'
+            el.flow.style.columnWidth = contentW + 'px'
+            el.flow.style.columnGap = gap + 'px'
+            const total = el.flow.scrollWidth
+            state.pages = Math.max(1, Math.round((total + gap) / (contentW + gap)))
+            state.page = Math.min(state.page, state.pages - 1)
+            applyPageShift(false)
+            updateReaderChrome()
+          })
+        }
+
+        function applyPageShift(animate = true) {
+          if (state.mode === 'scroll') return
+          const cs = getComputedStyle(el.stage)
+          const contentW =
+            el.stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+          const step = contentW + 48
+          el.flow.classList.toggle('no-anim', !animate)
+          el.flow.style.transform = `translateX(${-state.page * step}px)`
+          if (!animate) {
+            void el.flow.offsetWidth
+            requestAnimationFrame(() => el.flow.classList.remove('no-anim'))
+          }
+        }
+
+        function updateReaderChrome() {
+          const book = state.current
+          if (!book) return
+          if (book.format === 'PDF') {
+            const total = book.pdfTotal || 240
+            const p = state.pdfPage / total
+            el.slider.value = String(Math.round(p * 1000))
+            el.progressLabel.textContent = `${state.pdfPage} / ${total}`
+            el.fSub.textContent = `PDF · 第 ${state.pdfPage} 页 · 共 ${total} 页`
+            el.folio.textContent = ''
+            return
+          }
+          const p = overallPercent()
+          el.slider.value = String(Math.round(p * 1000))
+          el.progressLabel.textContent = Math.round(p * 100) + '%'
+          if (state.mode === 'scroll') {
+            el.folio.textContent = `${Math.round(p * 100)}%`
+          } else {
+            el.folio.textContent = `${state.page + 1} / ${state.pages}`
+          }
+        }
+
+        function storeProgress() {
+          const book = state.current
+          if (!book) return
+          if (book.format === 'PDF') {
+            book.progress = state.pdfPage / (book.pdfTotal || 240)
+            book.pdfPage = state.pdfPage
+            return
+          }
+          const p = overallPercent()
+          book.progress = p
+          book.lastChapter = state.chapter
+          book.lastPage = state.page
+        }
+
+        function nextPage() {
+          const book = state.current
+          if (!book) return
+          if (book.format === 'PDF') {
+            jumpPdf(state.pdfPage + 1)
+            return
+          }
+          if (state.mode === 'scroll') {
+            el.stage.scrollBy({ top: el.stage.clientHeight * 0.86, behavior: 'smooth' })
+            return
+          }
+          if (state.page < state.pages - 1) {
+            state.page += 1
+            applyPageShift()
+          } else if (state.chapter < book.chapters.length - 1) {
+            state.chapter += 1
+            renderChapter()
+            return
+          } else {
+            toast('已经是最后一页')
+            return
+          }
+          afterTurn()
+        }
+
+        function prevPage() {
+          const book = state.current
+          if (!book) return
+          if (book.format === 'PDF') {
+            jumpPdf(state.pdfPage - 1)
+            return
+          }
+          if (state.mode === 'scroll') {
+            el.stage.scrollBy({ top: -el.stage.clientHeight * 0.86, behavior: 'smooth' })
+            return
+          }
+          if (state.page > 0) {
+            state.page -= 1
+            applyPageShift()
+          } else if (state.chapter > 0) {
+            state.chapter -= 1
+            renderChapter()
+            requestAnimationFrame(() => {
+              layoutPages()
+              state.page = Math.max(0, state.pages - 1)
+              applyPageShift(false)
+              updateReaderChrome()
+              storeProgress()
+            })
+            return
+          } else {
+            toast('已经是第一页')
+            return
+          }
+          afterTurn()
+        }
+
+        function afterTurn() {
+          updateReaderChrome()
+          updateBookmarkBtn()
+          storeProgress()
+        }
+
+        /* ---------------- PDF ---------------- */
+        function renderPdf() {
+          const book = state.current
+          if (!book) return
+          el.pdfView.innerHTML = ''
+          const total = book.pdfTotal || 240
+          const current = Math.min(total, Math.max(1, state.pdfPage))
+          const pages = [current - 1, current, current + 1].filter((n) => n >= 1 && n <= total)
+          el.pdfView.innerHTML = pages
+            .map(
+              (n, i) => `<div class="pdf-page" data-page="${n}" ${n !== current ? 'data-mock="true"' : ''}>
+                <h3 style="${i === 0 ? '' : 'font-size:12.5px;letter-spacing:.04em;color:#6b6459'}">
+                  ${esc(book.pdfHeading || book.title)}
+                </h3>
+                ${(book.pdfParas || PDF_PARAS).map((p) => `<p>${esc(p)}</p>`).join('')}
+                <div class="pdf-folio">— ${n} —</div>
+              </div>`,
+            )
+            .join('')
+          el.pdfView.style.setProperty('--pdf-zoom', state.pdfZoom)
+          el.zoomLabel.textContent = Math.round(state.pdfZoom * 100) + '%'
+          el.folio.textContent = ''
+          el.slider.value = String(Math.round((current / total) * 1000))
+          el.progressLabel.textContent = `${current} / ${total}`
+          el.fSub.textContent = `PDF · 第 ${current} 页 · 共 ${total} 页`
+          requestAnimationFrame(() => {
+            const target = el.pdfView.querySelector(`[data-page="${current}"]`)
+            if (target) el.pdfView.scrollTop = target.offsetTop - 50
+          })
+        }
+
+        function jumpPdf(page) {
+          const book = state.current
+          if (!book) return
+          const total = book.pdfTotal || 240
+          state.pdfPage = Math.min(total, Math.max(1, page))
+          book.pdfPage = state.pdfPage
+          book.progress = state.pdfPage / total
+          renderPdf()
+          updateReaderChrome()
+          updateBookmarkBtn()
+        }
+
+        function zoomPdf(delta) {
+          const steps = [0.8, 0.9, 1, 1.15, 1.3, 1.5]
+          const idx = steps.indexOf(state.pdfZoom)
+          state.pdfZoom = steps[Math.min(steps.length - 1, Math.max(0, (idx < 0 ? 2 : idx) + delta))]
+          el.pdfView.style.setProperty('--pdf-zoom', state.pdfZoom)
+          el.zoomLabel.textContent = Math.round(state.pdfZoom * 100) + '%'
+        }
+
+        /* ---------------- 书签 ---------------- */
+        function bookmarkKey() {
+          return state.current ? state.current.id : ''
+        }
+
+        function currentBookmarks() {
+          return state.bookmarks[bookmarkKey()] || []
+        }
+
+        function isBookmarked() {
+          if (!state.current || state.current.format === 'PDF')
+            return currentBookmarks().some((b) => b.page === state.pdfPage)
+          return currentBookmarks().some((b) => b.chapter === state.chapter)
+        }
+
+        function updateBookmarkBtn() {
+          const marked = state.current ? isBookmarked() : false
+          el.bookmarkBtn.classList.toggle('is-marked', marked)
+          el.bookmarkBtn.setAttribute('aria-label', marked ? '移除书签' : '添加书签')
+          el.bookmarkBtn.querySelector('path').setAttribute('fill', marked ? 'currentColor' : 'none')
+        }
+
+        function toggleBookmark() {
+          const book = state.current
+          if (!book) return
+          const key = book.id
+          const list = state.bookmarks[key] || []
+          const isPdf = book.format === 'PDF'
+          const idx = isPdf
+            ? list.findIndex((b) => b.page === state.pdfPage)
+            : list.findIndex((b) => b.chapter === state.chapter)
+          if (idx >= 0) {
+            list.splice(idx, 1)
+            toast('已移除书签')
+          } else {
+            const label = isPdf
+              ? `第 ${state.pdfPage} 页`
+              : `第 ${state.chapter + 1} 章 · ${book.chapters[state.chapter].title}`
+            list.unshift({
+              chapter: state.chapter,
+              page: isPdf ? state.pdfPage : state.page,
+              label,
+              time: Date.now(),
+            })
+            toast('已添加书签')
+          }
+          state.bookmarks[key] = list
+          updateBookmarkBtn()
+          renderBookmarks()
+        }
+
+        function renderBookmarks() {
+          const list = currentBookmarks()
+          el.bmCount.textContent = list.length ? `${list.length} 条` : ''
+          if (!list.length) {
+            el.bmBody.innerHTML = `<div class="empty-inline">还没有书签<br />阅读时点击右上角书签图标即可添加</div>`
+            return
+          }
+          el.bmBody.innerHTML = list
+            .map(
+              (b, i) => `<div class="bm-row">
+                <span class="bm-mark"></span>
+                <button class="bm-body" data-bm="${i}" style="text-align:left">
+                  <span class="bm-title">${esc(b.label)}</span>
+                  <span class="bm-sub">${new Date(b.time).toLocaleDateString('zh-CN', {
+                    month: '2-digit',
+                    day: '2-digit',
+                  })} · 阅读位置</span>
+                </button>
+                <button class="bm-del" data-bmdel="${i}" aria-label="删除书签">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                    <path d="M4.5 6.5h11M8 6.5V4.8h4v1.7M6.2 6.5l.7 9h6.2l.7-9" />
+                  </svg>
+                </button>
+              </div>`,
+            )
+            .join('')
+        }
+
+        /* ---------------- 目录 ---------------- */
+        function renderToc() {
+          const book = state.current
+          if (!book) return
+          if (book.format === 'PDF') {
+            const total = book.pdfTotal || 240
+            el.tocCount.textContent = 'PDF 大纲'
+            el.tocBody.innerHTML = [
+              { t: '封面', p: 1, d: 0 },
+              { t: '序言', p: 7, d: 0 },
+              { t: '第一章　认知革命', p: 23, d: 0 },
+              { t: '一、语言的诞生', p: 31, d: 1 },
+              { t: '二、虚构的力量', p: 46, d: 1 },
+              { t: '第二章　农业革命', p: 89, d: 0 },
+              { t: '第三章　人类的融合统一', p: total - 60, d: 0 },
+              { t: '结语', p: total - 8, d: 0 },
+            ]
+              .map(
+                (row) => `<button class="toc-row ${row.p === state.pdfPage ? 'is-current' : ''}" data-pdfpage="${row.p}" style="padding-left:${row.d * 16}px">
+                  <span class="toc-idx">${row.d ? '' : '·'}</span>
+                  <span class="toc-name">${esc(row.t)}</span>
+                  <span class="toc-idx" style="text-align:right">${row.p}</span>
+                </button>`,
+              )
+              .join('')
+            return
+          }
+          el.tocCount.textContent = `${book.chapters.length} 章`
+          el.tocBody.innerHTML = book.chapters
+            .map(
+              (ch, i) => `<button class="toc-row ${i === state.chapter ? 'is-current' : ''}" data-chapter="${i}">
+                <span class="toc-idx">${String(i + 1).padStart(2, '0')}</span>
+                <span class="toc-name">${esc(ch.title)}</span>
+              </button>`,
+            )
+            .join('')
+        }
+
+        /* ---------------- 面板控制 ---------------- */
+        function openSheet(name) {
+          closeSheets()
+          state.sheet = name
+          const panel = document.getElementById('sheet-' + name)
+          if (!panel) return
+          panel.removeAttribute('aria-hidden')
+          panel.inert = false
+          if (state.current) panel.dataset.theme = state.theme
+          else delete panel.dataset.theme
+          el.backdrop.classList.add('is-open')
+          panel.classList.add('is-open')
+          if (name === 'toc') renderToc()
+          if (name === 'bookmarks') renderBookmarks()
+          if (name === 'settings') syncSettingsUI()
+          setChrome(true)
+        }
+
+        function closeSheets() {
+          state.sheet = null
+          el.backdrop.classList.remove('is-open')
+          if (document.activeElement && document.activeElement.closest('.sheet')) {
+            document.activeElement.blur()
+          }
+          $$('.sheet').forEach((s) => {
+            s.classList.remove('is-open')
+            s.setAttribute('aria-hidden', 'true')
+            s.inert = true
+          })
+        }
+
+        function setChrome(on) {
+          state.chrome = on
+          el.reader.classList.toggle('chrome-on', on)
+        }
+
+        function syncSettingsUI() {
+          $$('#themeRow .theme-opt').forEach((b) => b.classList.toggle('is-on', b.dataset.theme === state.theme))
+          $$('#fontSeg button').forEach((b) => b.classList.toggle('is-on', b.dataset.font === state.font))
+          $$('#lhSeg button').forEach((b) => b.classList.toggle('is-on', Number(b.dataset.lh) === state.lh))
+          $$('#modeSeg button').forEach((b) => b.classList.toggle('is-on', b.dataset.mode === state.mode))
+          $('#sizeValue').textContent = String(state.size)
+        }
+
+        function openImport() {
+          openSheet('import')
+        }
+
+        /* ---------------- 书籍操作 ---------------- */
+        function openBookSheet(id) {
+          const book = bookById(id)
+          if (!book) return
+          openSheet('book')
+          const total = book.format === 'PDF' ? `共 ${book.pdfTotal} 页` : `共 ${book.chapters.length} 章`
+          el.bookSheetBody.innerHTML = `
+            <div class="book-sheet-head">
+              ${coverMarkup(book)}
+              <div>
+                <h4>${esc(book.title)}</h4>
+                <p>${esc(book.author)}</p>
+                <p style="margin-top:6px">${book.format} · ${total} · ${percentText(book.progress)}</p>
+              </div>
+            </div>
+            <button class="action-row" data-action="read">
+              继续阅读
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 5 5-5 5" /></svg>
+            </button>
+            <button class="action-row is-danger" data-action="delete">
+              删除书籍
+              <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4.5 6.5h11M8 6.5V4.8h4v1.7M6.2 6.5l.7 9h6.2l.7-9" /></svg>
+            </button>
+          `
+          el.bookSheetBody.querySelector('[data-action="read"]').onclick = () => {
+            closeSheets()
+            openBook(book.id)
+          }
+          el.bookSheetBody.querySelector('[data-action="delete"]').onclick = () => {
+            deleteBook(book.id)
+          }
+        }
+
+        function deleteBook(id) {
+          const idx = state.books.findIndex((b) => b.id === id)
+          if (idx < 0) return
+          const [removed] = state.books.splice(idx, 1)
+          closeSheets()
+          renderShelf()
+          toast(`已删除《${removed.title}》`, '撤销', () => {
+            state.books.splice(idx, 0, removed)
+            renderShelf()
+          })
+        }
+
+        /* ---------------- 导入 ---------------- */
+        function decodeBuffer(buffer) {
+          try {
+            return new TextDecoder('utf-8', { fatal: true }).decode(buffer).replace(/^\uFEFF/, '')
+          } catch {
+            try {
+              return new TextDecoder('gb18030').decode(buffer).replace(/^\uFEFF/, '')
+            } catch {
+              return new TextDecoder().decode(buffer)
+            }
+          }
+        }
+
+        const CHAPTER_RE =
+          /^[ \t]*(第[零一二三四五六七八九十百千万两0-9]{1,10}[章节回卷部篇][^\n]{0,30}|楔子|序章|引子|尾声|后记|番外[^\n]{0,20})[ \t]*$/gm
+
+        function splitChapters(text) {
+          const normalized = text.replace(/\r\n?/g, '\n').replace(/\u3000/g, ' ')
+          const matches = [...normalized.matchAll(CHAPTER_RE)]
+          if (matches.length < 2) {
+            const body = normalized
+              .split(/\n{2,}/)
+              .map((s) => s.trim())
+              .filter(Boolean)
+            return [{ title: '正文', paras: body.length ? body : ['（空文件）'] }]
+          }
+          const chapters = []
+          matches.forEach((m, i) => {
+            const start = m.index + m[0].length
+            const end = i + 1 < matches.length ? matches[i + 1].index : normalized.length
+            const raw = normalized.slice(start, end).trim()
+            const paras = raw
+              .split(/\n{1,}/)
+              .map((s) => s.trim())
+              .filter(Boolean)
+            chapters.push({ title: m[1].trim(), paras: paras.length ? paras : ['（本章无内容）'] })
+          })
+          return chapters
+        }
+
+        async function importFiles(files) {
+          let added = 0
+          for (const file of files) {
+            const name = file.name.toLowerCase()
+            const isPdf = name.endsWith('.pdf')
+            const isTxt = name.endsWith('.txt')
+            if (!isPdf && !isTxt) {
+              toast('仅支持 TXT 与 PDF')
+              continue
+            }
+            const title = file.name.replace(/\.(txt|pdf)$/i, '')
+            const palette = PALETTES[state.books.length % PALETTES.length]
+            if (isPdf) {
+              state.books.unshift({
+                id: 'import-' + Date.now() + Math.random().toString(36).slice(2, 6),
+                title,
+                author: '本地 PDF',
+                format: 'PDF',
+                progress: 0,
+                lastRead: Date.now(),
+                pdfPage: 1,
+                pdfTotal: 24,
+                pdfParas: ['这是一份导入的 PDF 文档。正式版中，这一页会由 pdf.js 渲染真实页面，并支持双指缩放与文字选择。', ...PDF_PARAS],
+                cover: palette,
+              })
+            } else {
+              const buffer = await file.arrayBuffer()
+              const text = decodeBuffer(buffer)
+              const chapters = splitChapters(text)
+              state.books.unshift({
+                id: 'import-' + Date.now() + Math.random().toString(36).slice(2, 6),
+                title,
+                author: '本地文稿',
+                format: 'TXT',
+                progress: 0,
+                lastRead: Date.now(),
+                lastChapter: 0,
+                lastPage: 0,
+                chapters,
+                cover: palette,
+              })
+            }
+            added += 1
+          }
+          closeSheets()
+          renderShelf()
+          if (added) toast(`已导入 ${added} 本书`)
+          setTimeout(() => el.shelfMain.scrollTo({ top: 0, behavior: 'smooth' }), 80)
+        }
+
+        /* ---------------- 事件绑定 ---------------- */
+        // 书架
+        $('#searchBtn').onclick = openSearch
+        $('#importBtn').onclick = openImport
+        $('#emptyImport').onclick = openImport
+
+        $('#formatChips').addEventListener('click', (e) => {
+          const chip = e.target.closest('.chip')
+          if (!chip) return
+          state.filter = chip.dataset.filter
+          $$('#formatChips .chip').forEach((c) => {
+            const on = c === chip
+            c.classList.toggle('is-on', on)
+            c.setAttribute('aria-selected', String(on))
+          })
+          renderShelf()
+        })
+
+        $('#sortBtn').onclick = () => {
+          state.sort = state.sort === 'recent' ? 'title' : 'recent'
+          $('#sortLabel').textContent = state.sort === 'recent' ? '最近阅读' : '书名排序'
+          renderShelf()
+        }
+
+        // 书籍卡片：点击 / 长按
+        let pressTimer = null
+        el.grid.addEventListener('pointerdown', (e) => {
+          const card = e.target.closest('.book')
+          if (!card) return
+          state.suppressClick = false
+          clearTimeout(pressTimer)
+          pressTimer = setTimeout(() => {
+            state.suppressClick = true
+            openBookSheet(card.dataset.id)
+          }, 520)
+        })
+        ;['pointerup', 'pointerleave', 'pointercancel', 'scroll'].forEach((evt) => {
+          el.grid.addEventListener(evt, () => clearTimeout(pressTimer), true)
+        })
+        el.grid.addEventListener('click', (e) => {
+          const card = e.target.closest('.book')
+          if (!card) return
+          if (state.suppressClick) {
+            state.suppressClick = false
+            return
+          }
+          openBook(card.dataset.id)
+        })
+        el.grid.addEventListener('contextmenu', (e) => {
+          const card = e.target.closest('.book')
+          if (!card) return
+          e.preventDefault()
+          openBookSheet(card.dataset.id)
+        })
+
+        // 搜索
+        $('#searchCancel').onclick = closeSearch
+        el.searchInput.addEventListener('input', (e) => renderSearch(e.target.value))
+        el.searchResults.addEventListener('click', (e) => {
+          const row = e.target.closest('.result')
+          if (!row) return
+          closeSearch()
+          openBook(row.dataset.id)
+        })
+
+        // 阅读器
+        $('#readerBack').onclick = closeReader
+        el.bookmarkBtn.onclick = toggleBookmark
+
+        el.reader.addEventListener('click', (e) => {
+          if (e.target.closest('button, input, .sheet, .reader-top, .reader-bottom, .pdf-hud')) return
+          if (!state.current) return
+          if (state.current.format === 'PDF') {
+            setChrome(!state.chrome)
+            return
+          }
+          const rect = el.reader.getBoundingClientRect()
+          const x = e.clientX - rect.left
+          const w = rect.width
+          if (x < w * 0.3) {
+            prevPage()
+          } else if (x > w * 0.7) {
+            nextPage()
+          } else {
+            setChrome(!state.chrome)
+          }
+        })
+
+        // 触摸滑动翻页
+        let touchX = 0
+        let touchY = 0
+        el.reader.addEventListener(
+          'touchstart',
+          (e) => {
+            if (e.touches.length !== 1) return
+            touchX = e.touches[0].clientX
+            touchY = e.touches[0].clientY
+          },
+          { passive: true },
+        )
+        el.reader.addEventListener(
+          'touchend',
+          (e) => {
+            if (!state.current || state.current.format === 'PDF' || state.mode === 'scroll') return
+            const dx = e.changedTouches[0].clientX - touchX
+            const dy = e.changedTouches[0].clientY - touchY
+            if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+              dx < 0 ? nextPage() : prevPage()
+            }
+          },
+          { passive: true },
+        )
+
+        el.stage.addEventListener('scroll', () => {
+          if (state.mode !== 'scroll') return
+          updateReaderChrome()
+          storeProgress()
+        })
+
+        el.pdfView.addEventListener('scroll', () => {
+          if (!state.current || state.current.format !== 'PDF') return
+          const pages = $$('.pdf-page', el.pdfView)
+          const mid = el.pdfView.scrollTop + el.pdfView.clientHeight * 0.35
+          const hit = pages.find((p) => p.offsetTop + p.offsetHeight > mid)
+          if (hit) {
+            const n = Number(hit.dataset.page)
+            if (n !== state.pdfPage) {
+              state.pdfPage = n
+              state.current.pdfPage = n
+              state.current.progress = n / (state.current.pdfTotal || 240)
+              el.slider.value = String(Math.round((n / (state.current.pdfTotal || 240)) * 1000))
+              el.progressLabel.textContent = `${n} / ${state.current.pdfTotal || 240}`
+              el.fSub.textContent = `PDF · 第 ${n} 页 · 共 ${state.current.pdfTotal || 240} 页`
+            }
+          }
+        })
+
+        $('#zoomIn').onclick = () => zoomPdf(1)
+        $('#zoomOut').onclick = () => zoomPdf(-1)
+
+        el.slider.addEventListener('change', (e) => {
+          const p = Number(e.target.value) / 1000
+          const book = state.current
+          if (!book) return
+          if (book.format === 'PDF') {
+            jumpPdf(Math.round(p * (book.pdfTotal || 240)))
+            return
+          }
+          const lens = book.chapters.map(chapterLength)
+          const total = lens.reduce((a, b) => a + b, 0) || 1
+          let acc = 0
+          let chapter = 0
+          for (let i = 0; i < lens.length; i++) {
+            if (acc + lens[i] >= p * total) {
+              chapter = i
+              break
+            }
+            acc += lens[i]
+            chapter = i
+          }
+          state.chapter = chapter
+          renderChapter()
+          requestAnimationFrame(() => {
+            const ratio = Math.max(0, Math.min(1, (p * total - acc) / lens[chapter]))
+            state.page = Math.round(ratio * Math.max(0, state.pages - 1))
+            applyPageShift(false)
+            updateReaderChrome()
+            storeProgress()
+          })
+        })
+
+        // dock 打开面板
+        $$('.dock-actions button').forEach((btn) => {
+          btn.onclick = () => openSheet(btn.dataset.open)
+        })
+
+        // 设置
+        $('#themeRow').addEventListener('click', (e) => {
+          const opt = e.target.closest('.theme-opt')
+          if (!opt) return
+          state.theme = opt.dataset.theme
+          applyReaderVars()
+          $$('#themeRow .theme-opt').forEach((b) => b.classList.toggle('is-on', b === opt))
+          $('#sheet-settings').dataset.theme = state.theme
+          $('#sheet-toc').dataset.theme = state.theme
+          $('#sheet-bookmarks').dataset.theme = state.theme
+          $('#sheet-jump').dataset.theme = state.theme
+        })
+
+        $('#fontSeg').addEventListener('click', (e) => {
+          const btn = e.target.closest('button')
+          if (!btn) return
+          state.font = btn.dataset.font
+          applyReaderVars()
+          $$('#fontSeg button').forEach((b) => b.classList.toggle('is-on', b === btn))
+          if (state.mode === 'page') setTimeout(layoutPages, 30)
+        })
+
+        $('#lhSeg').addEventListener('click', (e) => {
+          const btn = e.target.closest('button')
+          if (!btn) return
+          state.lh = Number(btn.dataset.lh)
+          applyReaderVars()
+          $$('#lhSeg button').forEach((b) => b.classList.toggle('is-on', b === btn))
+          layoutPages()
+        })
+
+        $('#sizeDown').onclick = () => {
+          state.size = Math.max(14, state.size - 1)
+          $('#sizeValue').textContent = String(state.size)
+          applyReaderVars()
+          layoutPages()
+        }
+        $('#sizeUp').onclick = () => {
+          state.size = Math.min(26, state.size + 1)
+          $('#sizeValue').textContent = String(state.size)
+          applyReaderVars()
+          layoutPages()
+        }
+
+        $('#modeSeg').addEventListener('click', (e) => {
+          const btn = e.target.closest('button')
+          if (!btn) return
+          state.mode = btn.dataset.mode
+          $$('#modeSeg button').forEach((b) => b.classList.toggle('is-on', b === btn))
+          renderChapter()
+        })
+
+        // 目录点击
+        el.tocBody.addEventListener('click', (e) => {
+          const chapterBtn = e.target.closest('[data-chapter]')
+          if (chapterBtn) {
+            state.chapter = Number(chapterBtn.dataset.chapter)
+            state.page = 0
+            closeSheets()
+            renderChapter()
+            return
+          }
+          const pdfBtn = e.target.closest('[data-pdfpage]')
+          if (pdfBtn) {
+            jumpPdf(Number(pdfBtn.dataset.pdfpage))
+            closeSheets()
+          }
+        })
+
+        // 书签点击
+        el.bmBody.addEventListener('click', (e) => {
+          const del = e.target.closest('[data-bmdel]')
+          if (del) {
+            const list = currentBookmarks()
+            list.splice(Number(del.dataset.bmdel), 1)
+            renderBookmarks()
+            updateBookmarkBtn()
+            toast('已删除书签')
+            return
+          }
+          const row = e.target.closest('[data-bm]')
+          if (row) {
+            const bm = currentBookmarks()[Number(row.dataset.bm)]
+            if (!bm) return
+            closeSheets()
+            if (state.current.format === 'PDF') {
+              jumpPdf(bm.page)
+            } else {
+              state.chapter = bm.chapter
+              state.page = bm.page || 0
+              renderChapter(false)
+            }
+          }
+        })
+
+        // 面板关闭
+        el.backdrop.onclick = closeSheets
+        $$('[data-close]').forEach((b) => (b.onclick = closeSheets))
+
+        // 导入
+        const dropzone = $('#dropzone')
+        dropzone.onclick = () => el.fileInput.click()
+        el.fileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files.length) importFiles([...e.target.files])
+          e.target.value = ''
+        })
+        ;['dragover', 'dragenter'].forEach((evt) =>
+          dropzone.addEventListener(evt, (e) => {
+            e.preventDefault()
+            dropzone.classList.add('is-over')
+          }),
+        )
+        ;['dragleave', 'drop'].forEach((evt) =>
+          dropzone.addEventListener(evt, (e) => {
+            e.preventDefault()
+            dropzone.classList.remove('is-over')
+          }),
+        )
+        dropzone.addEventListener('drop', (e) => {
+          const files = e.dataTransfer && e.dataTransfer.files
+          if (files && files.length) importFiles([...files])
+        })
+
+        // 页码跳转
+        const jumpSheet = $('#sheet-jump')
+        $('#jumpGo').onclick = () => {
+          const v = Number($('#jumpInput').value)
+          if (!v || v < 1) return toast('请输入有效页码')
+          jumpPdf(v)
+          closeSheets()
+        }
+        // PDF 页面长按页码跳转入口：点击底部进度右侧百分比
+        el.progressLabel.style.cursor = state.current && state.current.format === 'PDF' ? 'pointer' : 'default'
+
+        // 键盘
+        window.addEventListener('keydown', (e) => {
+          if (state.view !== 'reader') {
+            if (e.key === 'Escape') closeSearch()
+            return
+          }
+          if (e.key === 'Escape') {
+            if (state.sheet) closeSheets()
+            else closeReader()
+            return
+          }
+          if (state.sheet) return
+          if (e.key === 'ArrowRight' || e.key === ' ') {
+            e.preventDefault()
+            nextPage()
+          }
+          if (e.key === 'ArrowLeft') prevPage()
+        })
+
+        window.addEventListener('resize', () => {
+          if (state.view === 'reader' && state.current && state.current.format !== 'PDF') layoutPages()
+        })
+        document.fonts && document.fonts.ready.then(() => layoutPages())
+
+        // 打开 PDF 时点击百分比进入页码跳转
+        el.readerBottom.addEventListener('click', (e) => {
+          if (e.target === el.progressLabel && state.current && state.current.format === 'PDF') {
+            $('#jumpTotal').textContent = `共 ${state.current.pdfTotal || 240} 页`
+            $('#jumpInput').value = String(state.pdfPage)
+            openSheet('jump')
+          }
+        })
+
+        /* ---------------- 启动 ---------------- */
+        // 让初始进度与章节位置严格一致，避免书架百分比与阅读器不一致
+        function normalizeMockProgress() {
+          state.books.forEach((book) => {
+            if (book.format === 'PDF') {
+              book.progress = (book.pdfPage || 1) / (book.pdfTotal || 240)
+              return
+            }
+            if (!book.chapters) return
+            if (book.lastPage >= 5) {
+              book.progress = 1
+              return
+            }
+            const lens = book.chapters.map(chapterLength)
+            const total = lens.reduce((a, b) => a + b, 0) || 1
+            let before = 0
+            for (let i = 0; i < (book.lastChapter || 0); i++) before += lens[i]
+            book.progress = Math.min(1, before / total)
+          })
+        }
+
+        $$('.sheet').forEach((s) => {
+          s.setAttribute('aria-hidden', 'true')
+          s.inert = true
+        })
+
+        normalizeMockProgress()
+        renderShelf()
+        syncSettingsUI()
+
+        // 便于设计走查：?book=shan 直接打开某本书
+        const previewId = new URLSearchParams(location.search).get('book')
+        if (previewId) openBook(previewId)
+      })()
+    </script>
+  </body>
+</html>
