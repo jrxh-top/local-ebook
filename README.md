@@ -1,0 +1,70 @@
+# 拾页 · 本地电子书
+
+把手机里的 TXT / PDF 电子书导入浏览器，随时接着读。纯前端应用，书籍文件与阅读进度全部保存在本机 IndexedDB，不上传服务器，支持 PWA 离线阅读与添加到主屏幕。
+
+## 功能
+
+- **书架**：导入、搜索、按 TXT / PDF 筛选、排序、续读卡片、长按管理、删除后可撤销
+- **TXT 阅读**：自动识别 UTF-8 / GB18030 编码，自动切分章节，目录跳转，翻页与滚动双模式，点击两侧翻页
+- **PDF 阅读**：原样渲染，连续滚动 + 懒加载，缩放 80%–150%，页码跳转，读取 PDF 内嵌大纲作为目录
+- **阅读设置**：主题（纸白 / 夜间等）、字体、字号、行距、翻页方式，自动保存
+- **进度与书签**：按章节与字符位置记录进度，支持多书签，刷新或离线后仍在
+- **PWA**：Service Worker 预缓存应用与 pdf.js 资源，可离线打开已导入的书
+
+## 技术栈
+
+React 19 · TypeScript · Vite 7 · React Router（HashRouter）· Zustand · idb（IndexedDB）· pdfjs-dist · vite-plugin-pwa
+
+## 本地运行
+
+需要 Node.js 18+。
+
+```bash
+npm install
+npm run dev       # 开发服务器，默认 http://localhost:5173
+```
+
+`predev` 会把 pdf.js 的 `cmaps`、`standard_fonts` 复制到 `public/`，首次运行需要先执行它（`npm run dev` 会自动触发）。
+
+## 构建与部署
+
+```bash
+npm run build     # 类型检查 + 生产构建，产物在 dist/
+npm run preview   # 本地预览生产构建
+```
+
+把 `dist/` 整体部署到任意静态托管即可（Vercel、Netlify、Cloudflare Pages、对象存储、Nginx 等）。
+
+部署注意：
+
+- PWA 的 Service Worker 需要 **HTTPS**（`localhost` 除外）；纯 HTTP 域名下离线能力不可用，其余功能正常。
+- 使用 HashRouter，地址形如 `/#/read/:id`，**不需要**服务端配置 history fallback。
+- `base` 为相对路径 `./`，可部署在子目录。
+
+## 数据与隐私
+
+- 书籍文件、封面、阅读进度、书签都存放在浏览器 IndexedDB（库名 `shiye`），不会上传到任何服务器。
+- 清除浏览器站点数据会一并删除书库，且无法恢复；换浏览器或换设备也不会同步。
+- 单文件导入上限 200MB。
+
+## 目录结构
+
+```
+src/
+├─ pages/            ShelfPage（书架）、ReaderPage（阅读器）
+├─ components/       BookCard、BookCover、SearchOverlay、ImportSheet、Sheet、Toast
+│  └─ reader/        TxtView（分栏分页）、PdfView（懒渲染 PDF）
+├─ lib/              db（IndexedDB）、txt（编码/章节切分）、pdf（pdf.js 封装）、
+│                    importBook（导入解析）、covers（生成封面）
+├─ store/            library（书库）、settings（阅读设置，persist）
+└─ styles/app.css    设计系统与全部样式
+scripts/             gen-icons.mjs（生成 PWA 图标）、copy-pdf-assets.mjs（复制 pdf.js 资源）
+prototype/           早期高保真 HTML 原型，仅作设计参考，不参与构建
+```
+
+## 已知限制
+
+- 章节切分只识别中文网文式标题（`第X章/节/回/卷/部/篇`、楔子、序章、引子、尾声、后记、番外），且标题需独占一行；英文 `Chapter 1`、`一、` 等格式暂不识别，会整篇作为一章。
+- TXT 恢复进度按字符比例定位，字号或窗口尺寸变化后位置会有少量偏移。
+- PDF 为图片式逐页渲染，不支持文本选择、划线或全文搜索。
+- 不做备份导出与跨设备同步。
