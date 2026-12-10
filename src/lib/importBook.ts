@@ -1,12 +1,19 @@
-import type { BookRecord } from '../types'
+import type { BookRecord, ChapterRule } from '../types'
 import { detectFormat, makeId, titleFromFilename } from './format'
-import { decodeBuffer, splitChapters } from './txt'
+import { decodeBuffer, parseChapters } from './txt'
 import { makeTxtCover } from './covers'
 import { loadPdf, makePdfCover, pdfInfo } from './pdf'
 
 const MAX_BYTES = 200 * 1024 * 1024
 
-export async function importFile(file: File): Promise<BookRecord> {
+export interface TxtImportInput {
+  text: string
+  encoding: string
+  rule?: ChapterRule
+  pattern?: string
+}
+
+export async function importFile(file: File, txtInput?: TxtImportInput): Promise<BookRecord> {
   const format = detectFormat(file)
   if (!format) throw new Error(`不支持的格式：${file.name}`)
   if (file.size > MAX_BYTES) throw new Error(`《${file.name}》超过 200MB，暂不支持`)
@@ -16,10 +23,10 @@ export async function importFile(file: File): Promise<BookRecord> {
   const now = Date.now()
 
   if (format === 'TXT') {
-    const buffer = await file.arrayBuffer()
-    const { text, encoding } = decodeBuffer(buffer)
-    if (!text.trim()) throw new Error(`《${file.name}》内容为空`)
-    const chapters = splitChapters(text)
+    const input: TxtImportInput = txtInput ?? decodeBuffer(await file.arrayBuffer())
+    if (!input.text.trim()) throw new Error(`《${file.name}》内容为空`)
+    const rule = input.rule ?? 'auto'
+    const parsed = parseChapters(input.text, { rule, pattern: input.pattern })
     const cover = await makeTxtCover(fallbackTitle, '本地文稿')
     const book: BookRecord = {
       id,
@@ -32,7 +39,13 @@ export async function importFile(file: File): Promise<BookRecord> {
       progress: 0,
       cover,
       file,
-      meta: { chapterCount: chapters.length, charCount: text.length, encoding },
+      meta: {
+        chapterCount: parsed.chapters.length,
+        charCount: input.text.length,
+        encoding: input.encoding,
+        parseRule: rule,
+        parsePattern: rule === 'custom' ? input.pattern : undefined,
+      },
     }
     return book
   }

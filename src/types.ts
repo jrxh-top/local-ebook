@@ -11,11 +11,15 @@ export interface Chapter {
   paras: string[]
 }
 
+export type ChapterRule = 'auto' | 'chapter' | 'number' | 'custom'
+
 export interface BookMeta {
   chapterCount?: number
   pageCount?: number
   charCount?: number
   encoding?: string
+  parseRule?: ChapterRule
+  parsePattern?: string
 }
 
 export interface BookRecord {

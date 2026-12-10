@@ -179,7 +179,11 @@ export const TxtView = forwardRef<TxtViewHandle, Props>(function TxtView(
         }}
       >
         <div className="page-chapter">
-          <span className="page-kicker">CHAPTER {String(chapter + 1).padStart(2, '0')}</span>
+          <span className="page-kicker">
+            {current.title === '前言'
+              ? 'PREFACE'
+              : `CHAPTER ${String(chapter + 1 - (chapters[0]?.title === '前言' ? 1 : 0)).padStart(2, '0')}`}
+          </span>
           <h2>{current.title}</h2>
         </div>
         {current.paras.map((para, index) => (

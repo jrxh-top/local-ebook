@@ -357,6 +357,11 @@ input {
   text-align: left;
   animation: rise 0.46s var(--ease) both;
   animation-delay: calc(var(--i, 0) * 38ms);
+  /* 长按封面用于管理书籍，屏蔽浏览器的图片菜单与文字选择 */
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 @keyframes rise {
@@ -381,6 +386,15 @@ input {
   object-fit: cover;
   box-shadow: 0 1px 1px oklch(20% 0 0 / 0.06), 0 10px 22px -14px oklch(20% 0 0 / 0.45);
   transition: transform 0.24s var(--ease);
+}
+
+/* 封面不单独响应指针事件，长按由整张卡片处理，避免系统菜单抢占 */
+.book-cover-img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .book:active .book-cover-img,
@@ -1431,6 +1445,127 @@ input[type="range"]::-moz-range-thumb {
 
 .dropzone.is-busy {
   opacity: 0.7;
+}
+
+/* 章节解析预览 */
+.parse-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.parse-rules {
+  width: 100%;
+}
+
+.parse-rules button {
+  flex: 1;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.pattern-input {
+  width: 100%;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  padding: 0 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  outline: none;
+  color: var(--ink);
+}
+
+.pattern-input:focus {
+  border-color: var(--accent);
+}
+
+.parse-status {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+.parse-status b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.parse-status.is-warn {
+  color: var(--danger);
+}
+
+.parse-hint {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+.parse-preview {
+  border-top: 1px solid var(--line);
+  max-height: 232px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.parse-row {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.parse-row b {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.parse-row span {
+  display: block;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.parse-more {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 10.5px;
+  color: var(--ink-3);
+}
+
+.preview-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.preview-actions button {
+  flex: 1;
+}
+
+.btn-ghost {
+  height: 42px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+
+.btn-ghost:active {
+  transform: scale(0.97);
+}
+
+.preview-actions button:disabled {
+  opacity: 0.55;
 }
 
 /* 书籍操作 */

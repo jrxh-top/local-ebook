@@ -1,17 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type TouchEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import type { Bookmark, Chapter, TocItem } from '../types'
+import type { Bookmark, Chapter, ChapterRule, TocItem } from '../types'
 import { ensureBook, useLibrary } from '../store/library'
 import { useSettings } from '../store/settings'
 import { getProgress, listBookmarks, putBookmark, removeBookmark, saveProgress } from '../lib/db'
-import { chapterLength, decodeBuffer, overallPercent, splitChapters } from '../lib/txt'
+import {
+  chapterLength,
+  decodeBuffer,
+  overallPercent,
+  parseChapters,
+  RULE_LABELS,
+  type SplitResult,
+} from '../lib/txt'
 import { makeId } from '../lib/format'
 import { TxtView, type TxtViewHandle } from '../components/reader/TxtView'
 import { PdfView, type PdfViewHandle } from '../components/reader/PdfView'
+import { ChapterRulePicker } from '../components/ChapterRulePicker'
 import { Sheet } from '../components/Sheet'
 import { useToast } from '../components/Toast'
 
-type SheetName = 'toc' | 'settings' | 'bookmarks' | 'jump' | null
+type SheetName = 'toc' | 'settings' | 'bookmarks' | 'jump' | 'parse' | null
 
 export default function ReaderPage() {
   const { id = '' } = useParams()
@@ -23,6 +31,8 @@ export default function ReaderPage() {
 
   const [chapters, setChapters] = useState<Chapter[] | null>(null)
   const [chapter, setChapter] = useState(0)
+  // 「前言」不参与正文章节编号
+  const prefaceOffset = chapters?.[0]?.title === '前言' ? 1 : 0
   const [page, setPage] = useState(0)
   const [pages, setPages] = useState(1)
   const [scrollRatio, setScrollRatio] = useState(0)
@@ -38,8 +48,12 @@ export default function ReaderPage() {
   const [zoom, setZoom] = useState(1)
   const [jumpValue, setJumpValue] = useState('1')
   const [notFound, setNotFound] = useState(false)
+  const [parseRule, setParseRule] = useState<ChapterRule>('auto')
+  const [parsePattern, setParsePattern] = useState('')
+  const [parseResult, setParseResult] = useState<SplitResult | null>(null)
 
   const txtRef = useRef<TxtViewHandle>(null)
+  const textRef = useRef('')
   const pdfRef = useRef<PdfViewHandle>(null)
   const pendingLast = useRef(false)
   const pendingRatio = useRef<number | null>(null)
@@ -124,7 +138,11 @@ export default function ReaderPage() {
       .arrayBuffer()
       .then((buffer) => {
         const { text } = decodeBuffer(buffer)
-        const list = splitChapters(text)
+        textRef.current = text
+        const list = parseChapters(text, {
+          rule: book.meta.parseRule,
+          pattern: book.meta.parsePattern,
+        }).chapters
         if (!cancelled) setChapters(list)
       })
       .catch(() => {
@@ -261,6 +279,44 @@ export default function ReaderPage() {
     }
   }
 
+  const openParseSheet = () => {
+    if (!book) return
+    const rule = book.meta.parseRule ?? 'auto'
+    const pattern = book.meta.parsePattern ?? ''
+    setParseRule(rule)
+    setParsePattern(pattern)
+    setParseResult(textRef.current ? parseChapters(textRef.current, { rule, pattern }) : null)
+    setSheet('parse')
+  }
+
+  const changeParse = (next: { rule: ChapterRule; pattern: string }) => {
+    setParseRule(next.rule)
+    setParsePattern(next.pattern)
+    setParseResult(textRef.current ? parseChapters(textRef.current, next) : null)
+  }
+
+  const applyParse = () => {
+    if (!book || !parseResult) return
+    setChapters(parseResult.chapters)
+    setChapter(0)
+    setPage(0)
+    setPages(1)
+    setScrollRatio(0)
+    if (settings.mode === 'scroll') {
+      setScrollSeek({ key: Date.now(), ratio: 0 })
+    }
+    patch(book.id, {
+      meta: {
+        ...book.meta,
+        chapterCount: parseResult.chapters.length,
+        parseRule,
+        parsePattern: parseRule === 'custom' ? parsePattern : undefined,
+      },
+    })
+    setSheet(null)
+    toast(`已重新分为 ${parseResult.chapters.length} 章`)
+  }
+
   // 保存进度（防抖 + 离开时兜底）
   const snapshot = useRef({ chapter, page, pdfPage, percent, chapters, pdfTotal })
   snapshot.current = { chapter, page, pdfPage, percent, chapters, pdfTotal }
@@ -283,7 +339,9 @@ export default function ReaderPage() {
         currentBook.format === 'PDF'
           ? `第 ${state.pdfPage} 页${state.pdfTotal ? ` · 共 ${state.pdfTotal} 页` : ''}`
           : state.chapters?.[state.chapter]
-            ? `第 ${state.chapter + 1} 章 · ${state.chapters[state.chapter].title}`
+            ? state.chapters[state.chapter].title === '前言'
+              ? '前言'
+              : `第 ${state.chapter + 1 - (state.chapters[0]?.title === '前言' ? 1 : 0)} 章 · ${state.chapters[state.chapter].title}`
             : undefined
       patch(currentBook.id, {
         progress: state.percent,
@@ -319,8 +377,9 @@ export default function ReaderPage() {
     if (!book) return ''
     if (book.format === 'PDF') return `第 ${pdfPage} 页`
     const title = chapters?.[chapter]?.title
-    return `第 ${chapter + 1} 章${title ? ` · ${title}` : ''}`
-  }, [book, chapters, chapter, pdfPage])
+    if (title === '前言') return '前言'
+    return `第 ${chapter + 1 - prefaceOffset} 章${title ? ` · ${title}` : ''}`
+  }, [book, chapters, chapter, pdfPage, prefaceOffset])
 
   const toggleBookmark = async () => {
     if (!book) return
@@ -436,7 +495,9 @@ export default function ReaderPage() {
       ? `PDF · 第 ${pdfPage} 页 · 共 ${pdfTotal} 页`
       : 'PDF · 正在加载…'
     : chapters?.[chapter]
-      ? `第 ${chapter + 1} 章 · ${chapters[chapter].title}`
+      ? chapters[chapter].title === '前言'
+        ? '前言'
+        : `第 ${chapter + 1 - prefaceOffset} 章 · ${chapters[chapter].title}`
       : '正在解析…'
   const folio = isPdf ? '' : settings.mode === 'scroll' ? `${Math.round(percent * 100)}%` : `${page + 1} / ${pages}`
   const countText = isPdf ? `${pdfPage} / ${pdfTotal || book.meta.pageCount || 0}` : `${Math.round(percent * 100)}%`
@@ -613,7 +674,9 @@ export default function ReaderPage() {
               className={`toc-row ${index === chapter ? 'is-current' : ''}`}
               onClick={() => goChapter(index)}
             >
-              <span className="toc-idx">{String(index + 1).padStart(2, '0')}</span>
+              <span className="toc-idx">
+                {item.title === '前言' ? '序' : String(index + 1 - prefaceOffset).padStart(2, '0')}
+              </span>
               <span className="toc-name">{item.title}</span>
             </button>
           ))
@@ -725,6 +788,17 @@ export default function ReaderPage() {
             </div>
           </div>
         )}
+        {!isPdf && (
+          <div className="setting">
+            <span className="setting-label">章节识别</span>
+            <button className="text-btn" onClick={openParseSheet}>
+              {RULE_LABELS[book.meta.parseRule ?? 'auto']}
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m4.5 3 3 3-3 3" />
+              </svg>
+            </button>
+          </div>
+        )}
         {isPdf && (
           <div className="setting">
             <span className="setting-label">缩放</span>
@@ -739,6 +813,31 @@ export default function ReaderPage() {
             </div>
           </div>
         )}
+      </Sheet>
+
+      <Sheet
+        open={sheet === 'parse'}
+        onClose={() => setSheet(null)}
+        title="章节识别"
+        subtitle="调整后立即生效"
+        theme={settings.theme}
+      >
+        <p className="sheet-desc">
+          选择与本书标题格式一致的解析规则，确认下方预览无误后应用。重新分章会回到本书开头。
+        </p>
+        <ChapterRulePicker
+          value={{ rule: parseRule, pattern: parsePattern }}
+          onChange={changeParse}
+          result={parseResult}
+        />
+        <div className="preview-actions">
+          <button className="btn-ghost" onClick={() => setSheet(null)}>
+            取消
+          </button>
+          <button className="btn-primary" onClick={applyParse} disabled={!parseResult}>
+            应用
+          </button>
+        </div>
       </Sheet>
 
       <Sheet

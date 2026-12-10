@@ -7,7 +7,7 @@ Import TXT / PDF e-books from your phone into the browser and keep reading where
 ## Features
 
 - **Shelf**: import, search, filter by TXT / PDF, sort, continue-reading card, long-press to manage, undo after deletion
-- **TXT reading**: auto-detects UTF-8 / GB18030, splits chapters automatically, table of contents, paged and scrolling modes, tap the sides to turn pages
+- **TXT reading**: auto-detects UTF-8 / GB18030, previews chapter splitting before import with switchable parse rules, table of contents, paged and scrolling modes, tap the sides to turn pages
 - **PDF reading**: renders pages as-is, continuous scrolling with lazy loading, 80%–150% zoom, page jump, PDF embedded outline as TOC
 - **Reading settings**: theme (paper / night, etc.), font, font size, line height, reading mode — saved automatically
 - **Progress and bookmarks**: progress by chapter and character offset, multiple bookmarks per book, survives refresh and offline use
@@ -66,7 +66,7 @@ prototype/           early high-fidelity HTML prototype, design reference only, 
 
 ## Known limitations
 
-- Chapter splitting only recognizes Chinese web-novel headings (`第X章/节/回/卷/部/篇`, 楔子, 序章, 引子, 尾声, 后记, 番外) that occupy their own line. Formats like `Chapter 1` or `一、` are not recognized and the whole file becomes a single chapter.
+- Chapter splitting supports `第X章/节/回/卷/部/篇`, `1、` numbered headings, and custom regular expressions. The split result can be previewed before import and adjusted later in Settings → Chapter detection. Unrecognized files become a single chapter, and content before the first heading is kept as a preface.
 - TXT progress is restored by character ratio; changing font size or window size may shift the position slightly.
 - PDF pages are rendered as images: no text selection, highlights, or full-text search.
 - No backup export and no cross-device sync.
