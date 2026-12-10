@@ -10,6 +10,14 @@ import { ImportSheet } from '../components/ImportSheet'
 import { SearchOverlay } from '../components/SearchOverlay'
 import { Sheet } from '../components/Sheet'
 import { useToast } from '../components/Toast'
+import {
+  checkForUpdate,
+  getStorageInfo,
+  promptInstall,
+  requestPersistentStorage,
+  usePwaState,
+  type StorageInfo,
+} from '../hooks/usePwa'
 
 type Filter = 'all' | 'TXT' | 'PDF'
 
@@ -32,6 +40,21 @@ export default function ShelfPage() {
   const [renameValue, setRenameValue] = useState('')
   const [renameBusy, setRenameBusy] = useState(false)
   const renameInputRef = useRef<HTMLInputElement>(null)
+  const [pwaOpen, setPwaOpen] = useState(false)
+  const [storage, setStorage] = useState<StorageInfo | null>(null)
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
+  const pwa = usePwaState()
+
+  useEffect(() => {
+    if (!pwaOpen) return
+    let cancelled = false
+    void getStorageInfo().then((info) => {
+      if (!cancelled) setStorage(info)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [pwaOpen])
 
   useEffect(() => {
     if (!renaming) return
@@ -107,6 +130,34 @@ export default function ShelfPage() {
     toast('已重命名')
   }
 
+  const handleInstall = async () => {
+    const outcome = await promptInstall()
+    if (outcome === 'accepted') toast('正在安装到主屏幕…')
+    else if (outcome === 'dismissed') toast('已取消安装')
+    else toast('请通过浏览器菜单添加到主屏幕')
+  }
+
+  const handleCheckUpdate = async () => {
+    if (checkingUpdate) return
+    setCheckingUpdate(true)
+    const result = await checkForUpdate()
+    setCheckingUpdate(false)
+    if (result === 'updated') {
+      toast('发现新版本，正在刷新…')
+      window.setTimeout(() => window.location.reload(), 900)
+    } else if (result === 'none') {
+      toast('当前已是最新版本')
+    } else {
+      toast('当前环境不支持检查更新')
+    }
+  }
+
+  const handlePersist = async () => {
+    const granted = await requestPersistentStorage()
+    setStorage(await getStorageInfo())
+    toast(granted ? '已开启持久化存储' : '浏览器未授予持久化权限')
+  }
+
   return (
     <div className="shelf-page">
       <header className="shelf-head">
@@ -123,6 +174,14 @@ export default function ShelfPage() {
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
               <circle cx="9" cy="9" r="5.4" />
               <path d="m13.2 13.2 3.3 3.3" />
+            </svg>
+          </button>
+          <button className="icon-btn" onClick={() => setPwaOpen(true)} aria-label="应用设置">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 6h12M4 10h12M4 14h12" />
+              <circle cx="8" cy="6" r="1.6" fill="var(--bg)" />
+              <circle cx="12.5" cy="10" r="1.6" fill="var(--bg)" />
+              <circle cx="7" cy="14" r="1.6" fill="var(--bg)" />
             </svg>
           </button>
           <button className="icon-btn is-solid" onClick={() => setImportOpen(true)} aria-label="导入电子书">
@@ -227,6 +286,61 @@ export default function ShelfPage() {
       />
 
       <ImportSheet open={importOpen} onClose={() => setImportOpen(false)} />
+
+      <Sheet open={pwaOpen} onClose={() => setPwaOpen(false)} title="应用设置" subtitle="安装 · 离线 · 存储">
+        <div className="setting">
+          <span className="setting-label">安装到主屏幕</span>
+          {pwa.installed ? (
+            <span className="setting-value is-ok">已安装</span>
+          ) : pwa.canInstall ? (
+            <button className="btn-mini" onClick={() => void handleInstall()}>
+              安装
+            </button>
+          ) : (
+            <span className="setting-value">
+              {pwa.ios ? '分享 → 添加到主屏幕' : '浏览器菜单中安装'}
+            </span>
+          )}
+        </div>
+        <div className="setting">
+          <span className="setting-label">离线阅读</span>
+          <span className={`setting-value ${pwa.controlled ? 'is-ok' : ''}`}>
+            {pwa.controlled ? '已就绪' : '未就绪'}
+          </span>
+        </div>
+        <div className="setting">
+          <span className="setting-label">网络状态</span>
+          <span className={`setting-value ${pwa.online ? 'is-ok' : ''}`}>
+            {pwa.online ? '在线' : '离线'}
+          </span>
+        </div>
+        <div className="setting">
+          <span className="setting-label">本机存储</span>
+          <span className="setting-value">{storage ? formatSize(storage.usage) : '…'}</span>
+        </div>
+        <div className="setting">
+          <span className="setting-label">持久化存储</span>
+          {storage?.persisted ? (
+            <span className="setting-value is-ok">已开启</span>
+          ) : (
+            <button className="btn-mini" onClick={() => void handlePersist()}>
+              申请
+            </button>
+          )}
+        </div>
+        <div className="setting">
+          <span className="setting-label">应用更新</span>
+          <button className="text-btn" onClick={() => void handleCheckUpdate()} disabled={checkingUpdate}>
+            {checkingUpdate ? '检查中…' : '检查更新'}
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m4.5 3 3 3-3 3" />
+            </svg>
+          </button>
+        </div>
+        <p className="sheet-note">
+          离线能力需要 HTTPS（localhost 除外）；首次打开并联网后会自动缓存应用。清除浏览器站点数据会删除书库，建议开启持久化存储。
+        </p>
+      </Sheet>
 
       <Sheet open={!!manage} onClose={() => setManage(null)} title="书籍">
         {manage && (
