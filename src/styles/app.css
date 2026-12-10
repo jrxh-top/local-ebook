@@ -425,6 +425,9 @@ input {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* 固定为两行高度，短标题也不会让卡片变矮 */
+  min-height: 2.8em;
+  word-break: break-word;
 }
 
 .book-meta {
@@ -1654,6 +1657,29 @@ input[type="range"]::-moz-range-thumb {
   background: var(--ink);
   color: var(--bg);
   font-size: 13px;
+}
+
+/* 重命名 */
+.rename-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.rename-field {
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  padding: 0 14px;
+  font-size: 16px;
+  outline: none;
+  color: var(--ink);
+  transition: border-color 0.18s var(--ease);
+}
+
+.rename-field:focus {
+  border-color: var(--accent);
 }
 
 /* Toast */

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useLibrary } from '../store/library'
 import { formatSize, percentText } from '../lib/format'
+import { makeTxtCover } from '../lib/covers'
 import type { BookRecord } from '../types'
 import { BookCard } from '../components/BookCard'
 import { BookCover } from '../components/BookCover'
@@ -19,6 +20,7 @@ export default function ShelfPage() {
   const load = useLibrary((state) => state.load)
   const remove = useLibrary((state) => state.remove)
   const restore = useLibrary((state) => state.restore)
+  const patch = useLibrary((state) => state.patch)
   const toast = useToast()
 
   const [filter, setFilter] = useState<Filter>('all')
@@ -26,6 +28,19 @@ export default function ShelfPage() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [manage, setManage] = useState<BookRecord | null>(null)
+  const [renaming, setRenaming] = useState<BookRecord | null>(null)
+  const [renameValue, setRenameValue] = useState('')
+  const [renameBusy, setRenameBusy] = useState(false)
+  const renameInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!renaming) return
+    const timer = window.setTimeout(() => {
+      renameInputRef.current?.focus()
+      renameInputRef.current?.select()
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [renaming])
 
   useEffect(() => {
     if (!loaded) void load()
@@ -58,6 +73,38 @@ export default function ShelfPage() {
       label: '撤销',
       onClick: () => void restore(removed),
     })
+  }
+
+  const startRename = (book: BookRecord) => {
+    setManage(null)
+    setRenameValue(book.title)
+    setRenaming(book)
+  }
+
+  const handleRename = async () => {
+    if (!renaming || renameBusy) return
+    const title = renameValue.trim().replace(/\s+/g, ' ')
+    if (!title) {
+      toast('书名不能为空')
+      return
+    }
+    if (title === renaming.title) {
+      setRenaming(null)
+      return
+    }
+    setRenameBusy(true)
+    const next: Partial<BookRecord> = { title }
+    if (renaming.format === 'TXT') {
+      try {
+        next.cover = await makeTxtCover(title, renaming.author)
+      } catch {
+        // 封面生成失败不影响重命名
+      }
+    }
+    patch(renaming.id, next)
+    setRenameBusy(false)
+    setRenaming(null)
+    toast('已重命名')
   }
 
   return (
@@ -212,6 +259,12 @@ export default function ShelfPage() {
                 <path d="m8 5 5 5-5 5" />
               </svg>
             </button>
+            <button className="action-row" onClick={() => startRename(manage)}>
+              重命名
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12.4 4.2 15.8 7.6 7.4 16H4v-3.4l8.4-8.4ZM11 5.6l3.4 3.4" />
+              </svg>
+            </button>
             <button className="action-row is-danger" onClick={() => void handleDelete(manage)}>
               删除书籍
               <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
@@ -219,6 +272,44 @@ export default function ShelfPage() {
               </svg>
             </button>
           </>
+        )}
+      </Sheet>
+
+      <Sheet
+        open={!!renaming}
+        onClose={() => {
+          if (!renameBusy) setRenaming(null)
+        }}
+        title="重命名"
+        subtitle={renaming?.format}
+      >
+        {renaming && (
+          <form
+            className="rename-form"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void handleRename()
+            }}
+          >
+            <input
+              ref={renameInputRef}
+              className="rename-field"
+              value={renameValue}
+              maxLength={60}
+              placeholder="输入书名"
+              onChange={(event) => setRenameValue(event.target.value)}
+              enterKeyHint="done"
+            />
+            <p className="sheet-note">书名会显示在书架和阅读器顶部，最多 60 个字符。</p>
+            <div className="preview-actions">
+              <button type="button" className="btn-ghost" onClick={() => setRenaming(null)} disabled={renameBusy}>
+                取消
+              </button>
+              <button type="submit" className="btn-primary" disabled={renameBusy || !renameValue.trim()}>
+                {renameBusy ? '保存中…' : '保存'}
+              </button>
+            </div>
+          </form>
         )}
       </Sheet>
     </div>
