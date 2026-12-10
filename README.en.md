@@ -70,3 +70,11 @@ prototype/           early high-fidelity HTML prototype, design reference only, 
 - TXT progress is restored by character ratio; changing font size or window size may shift the position slightly.
 - PDF pages are rendered as images: no text selection, highlights, or full-text search.
 - No backup export and no cross-device sync.
+
+## Roadmap
+
+- [x] TXT import and reading (chapter detection, import preview, rule adjustment)
+- [x] PDF import and reading
+- [ ] EPUB support: OPF/NCX table of contents, inline styles and images (not started)
+- [ ] MOBI support: MOBI/KF8 container and table of contents (not started)
+- [ ] AZW3 support: KF8 format and table of contents (not started)
