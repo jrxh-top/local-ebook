@@ -83,7 +83,6 @@ input {
   flex-direction: column;
   background: var(--bg);
   overflow: hidden;
-  box-shadow: 0 0 0 1px var(--line);
 }
 
 .shelf-head {
@@ -92,7 +91,7 @@ input {
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 18px 22px 14px;
+  padding: calc(18px + env(safe-area-inset-top)) 22px 14px;
   background: var(--bg);
   position: relative;
   z-index: 4;
@@ -173,7 +172,7 @@ input {
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 22px 36px;
+  padding: 0 22px calc(36px + env(safe-area-inset-bottom));
   scrollbar-width: none;
 }
 
@@ -563,7 +562,7 @@ input {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 18px 14px;
+  padding: calc(16px + env(safe-area-inset-top)) 18px 14px;
 }
 
 .search-field {
@@ -1107,11 +1106,12 @@ input[type="range"]::-moz-range-thumb {
   transform: translateY(102%);
   transition: transform 0.3s var(--ease);
   padding-bottom: env(safe-area-inset-bottom);
-  box-shadow: 0 -20px 50px -30px oklch(20% 0.02 60 / 0.6);
+  box-shadow: none;
 }
 
 .sheet.is-open {
   transform: none;
+  box-shadow: 0 -20px 50px -30px oklch(20% 0.02 60 / 0.6);
 }
 
 .sheet[data-theme="sepia"] {
@@ -1762,7 +1762,7 @@ input[type="range"]::-moz-range-thumb {
 
 @media (min-width: 640px) {
   .shelf-head {
-    padding-top: 26px;
+    padding-top: calc(26px + env(safe-area-inset-top));
   }
 }
 
