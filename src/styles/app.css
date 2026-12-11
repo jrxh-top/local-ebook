@@ -890,6 +890,27 @@ input {
   pointer-events: none;
 }
 
+/* 独立 PWA（主屏幕打开）没有浏览器工具栏，底部工具栏改为贴底，
+   避免安全区下方留下一大片空白 */
+@media (display-mode: standalone) {
+  .reader-bottom {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: none;
+    border-radius: 18px 18px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    padding: 12px max(16px, calc((100vw - 712px) / 2)) calc(8px + env(safe-area-inset-bottom));
+    box-shadow: 0 -14px 32px -24px oklch(20% 0.02 60 / 0.45);
+  }
+
+  .page-stage {
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+  }
+}
+
 .dock-progress {
   display: flex;
   align-items: center;
