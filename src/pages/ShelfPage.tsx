@@ -340,6 +340,9 @@ export default function ShelfPage() {
         <p className="sheet-note">
           离线能力需要 HTTPS（localhost 除外）；首次打开并联网后会自动缓存应用。清除浏览器站点数据会删除书库，建议开启持久化存储。
         </p>
+        <p className="sheet-note">
+          书籍内容由你自行导入并仅保存在本机，版权归原作者及权利人所有，与本应用无关。
+        </p>
       </Sheet>
 
       <Sheet open={!!manage} onClose={() => setManage(null)} title="书籍">

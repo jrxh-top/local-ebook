@@ -78,3 +78,16 @@ prototype/           early high-fidelity HTML prototype, design reference only, 
 - [ ] EPUB support: OPF/NCX table of contents, inline styles and images (not started)
 - [ ] MOBI support: MOBI/KF8 container and table of contents (not started)
 - [ ] AZW3 support: KF8 format and table of contents (not started)
+
+## Disclaimer
+
+This project is only a local reading tool that runs in the browser. It does not provide, bundle, or distribute any book content.
+
+- Imported TXT / PDF files are supplied by the user and stored only in the local browser. The project does not collect, upload, or retain them on any server.
+- Copyright in imported books belongs to the original authors, publishers, or other rights holders, and is unrelated to this project. Make sure you have the right to read and use the files you import, and do not import or distribute infringing content.
+- Any copyright disputes or legal liability arising from importing, using, or distributing book content are the user's sole responsibility. The project and its contributors accept no liability.
+- To remove related content, clear the browser's site data or delete the corresponding book.
+
+## License
+
+This project is released under the [MIT License](./LICENSE). See [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for third-party components and their licenses.
